@@ -2,6 +2,8 @@
 /build/
 !gradle/wrapper/gradle-wrapper.jar
 *.db
+CLAUDE.local.md
+.claude/settings.local.json
 
 ### STS ###
 .apt_generated
