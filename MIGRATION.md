@@ -7,15 +7,15 @@ What broke in every step, why, and how it was fixed. The plan, the checklists an
 
 | | Version |
 | --- | --- |
-| JDK (local and CI) | <Temurin 11.0.x> |
+| JDK (local and CI) | Temurin 11.0.33.1 |
 | Gradle | 7.4 |
 | Spring Boot | 2.6.3 |
 | Netflix DGS | 4.9.21 |
 | MyBatis Spring Boot Starter | 2.2.2 |
 | jjwt | 0.11.2 |
 
-- Tests: <68> passed, <0> skipped, on <JDK>
-- `spotlessCheck`: <fixed in commit …: `DefaultJwtServiceTest`, line too long since upstream commit `9d96868`>
+- Tests: 68 passed, 0 skipped, on Temurin 11.0.33.1
+- `spotlessCheck`: fixed in commit `2903d34`: `DefaultJwtServiceTest`, line too long since upstream commit `9d96868`
 - `bootBuildImage`: N/A. The Spring Boot 2.6 plugin calls the Docker API 1.24
   (`Docker API call to 'localhost/v1.24/images/create?...' failed with status code 400`); the local Docker Engine
   <version> accepts API <MinAPIVersion from `docker version`> and newer. Checked again in every step; required from the first step in which the image

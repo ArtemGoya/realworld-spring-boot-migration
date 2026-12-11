@@ -130,19 +130,19 @@ The method is written down in `MIGRATION.md` in step 00 and not changed afterwar
 
 Repository and CI, in this order (a required status check can be selected only after it has run once):
 
-- [ ] CI runs on push and pull requests in this repository (GitHub Actions are disabled by default in forks).
+- [x] CI runs on push and pull requests in this repository (GitHub Actions are disabled by default in forks).
       `.github/workflows/gradle.yml` updated to current action versions (`actions/checkout`, `actions/setup-java` with
       `cache: gradle`); the `@v2` actions, especially `actions/cache@v2`, no longer work on GitHub. CI runs
       `./gradlew clean test spotlessCheck` (today it runs only `clean test`)
-- [ ] The same JDK distribution locally and in CI: Eclipse Temurin (`distribution: temurin`, today `zulu`), so that
+- [x] The same JDK distribution locally and in CI: Eclipse Temurin (`distribution: temurin`, today `zulu`), so that
       test results and metrics do not depend on the vendor
-- [ ] `./gradlew clean test spotlessCheck` passes on JDK 11, locally and in CI
-- [ ] `main` protected: changes only through pull requests, the CI check must pass before merging
-- [ ] `.github/pull_request_template.md` committed (short "After every step" checklist)
+- [x] `./gradlew clean test spotlessCheck` passes on JDK 11, locally and in CI
+- [x] `main` protected: changes only through pull requests, the CI check must pass before merging
+- [x] `.github/pull_request_template.md` committed (short "After every step" checklist)
 
 Starting point:
 
-- [ ] Red tests and format violations on the starting point fixed or explicitly documented. Known: `spotlessCheck`
+- [x] Red tests and format violations on the starting point fixed or explicitly documented. Known: `spotlessCheck`
       fails on `DefaultJwtServiceTest` (line too long since upstream commit `9d96868`, "chore: upgrade jjwt
       dependency"); fixed with `spotlessApply` in a separate commit with no other change
 - [ ] Gradle deprecation warnings listed with `./gradlew clean test --warning-mode all` in `MIGRATION.md`; they
