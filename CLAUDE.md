@@ -111,5 +111,5 @@ REST and GraphQL must stay thin adapters over the same `application`/`core` serv
 - Every non-obvious change is justified in the commit message or in `MIGRATION.md`, with a link to the relevant
   migration guide or release notes section.
 - At the close of every step, `README.md` reflects the current state (required JDK, Spring Boot version, step status).
-- Commit messages: imperative mood, prefixed with the step id, e.g.
-  `[04] Replace javax.validation with jakarta.validation`.
+- Commit messages: imperative mood, prefixed with the step id, lowercase after the prefix, e.g.
+  `[04] replace javax.validation with jakarta.validation`.

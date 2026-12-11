@@ -15,8 +15,8 @@ What broke in every step, why, and how it was fixed. The plan, the checklists an
 | jjwt | 0.11.2 |
 
 - Tests: 68 passed, 0 skipped, on Temurin 11.0.33.1
-- `spotlessCheck`: fixed in commit `2903d34`: `DefaultJwtServiceTest`, line too long since upstream commit `9d96868`
-- Full runtime measurement (`migration/baseline/step-00/`, commit `94ca881`): startup 4.35 s (JVM running for
+- `spotlessCheck`: fixed in commit `f44c30d`: `DefaultJwtServiceTest`, line too long since upstream commit `9d96868`
+- Full runtime measurement (`migration/baseline/step-00/`, commit `3da6ac4`): startup 4.35 s (JVM running for
   4.82 s), `./gradlew clean test` 21.5 s, live heap after startup 21.1 MiB, working set 185 MiB, boot jar 68.9 MiB,
   known vulnerabilities 21 Critical and 69 High (Trivy 0.77.0, database of 2026-12-11)
 - `bootBuildImage`: N/A. The Spring Boot 2.6 plugin calls the Docker API 1.24
