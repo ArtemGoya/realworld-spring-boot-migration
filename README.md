@@ -1,6 +1,43 @@
-# ![RealWorld Example App using Kotlin and Spring](example-logo.png)
+# RealWorld API: Spring Boot migration (Java 11 + Boot 2.6 → Java 25 + Boot 4.x)
 
-[![Actions](https://github.com/gothinkster/spring-boot-realworld-example-app/workflows/Java%20CI/badge.svg)](https://github.com/gothinkster/spring-boot-realworld-example-app/actions)
+[![CI](https://github.com/ArtemGoya/realworld-spring-boot-migration/actions/workflows/gradle.yml/badge.svg)](https://github.com/ArtemGoya/realworld-spring-boot-migration/actions/workflows/gradle.yml)
+
+> Fork of [gothinkster/spring-boot-realworld-example-app](https://github.com/gothinkster/spring-boot-realworld-example-app)
+> by Aisensiy and contributors (MIT License). The original README is kept below.
+
+## About this fork
+
+This repository takes a complete Spring Boot API (REST + GraphQL, MyBatis, Spring Security with JWT, Flyway, SQLite)
+and migrates it step by step from **Java 11 + Spring Boot 2.6.3** to **Java 25 + Spring Boot 4.x**, the way the upgrade
+of a production service would be done:
+
+- one version change per step, never the JDK and Spring Boot together,
+- every step is a pull request that is merged to `main` only with a green build and is released as a tag,
+- the API contract is protected by contract tests of every REST endpoint and GraphQL operation (from step 01),
+  written against the original stack before the first version change and run in CI on every commit,
+- every problem, its root cause and its fix are recorded in the migration log,
+- [Claude Code](https://code.claude.com/docs) works as an assistant within explicit rules ([CLAUDE.md](CLAUDE.md)):
+  it proposes the plan of each step, which I approve; I carry out the steps, with Claude explaining failures, running
+  checks and guarding the plan and the rules; small code changes are mine, larger ones are made by Claude on my
+  request; the documentation is kept up to date by Claude on my request.
+
+| | Start | Now | Target |
+| --- | --- | --- | --- |
+| Java | 11 | 11 | 25 |
+| Spring Boot | 2.6.3 | 2.6.3 | 4.x |
+
+**Status:** step 00 (preparation and runtime baseline) done; next: step 01 (contract tests of the REST and GraphQL
+API). Plan and status: [MIGRATION-PLAN.md](MIGRATION-PLAN.md).
+Log: [MIGRATION.md](MIGRATION.md).
+
+To run the current state you need the JDK version from the "Now" column: `./gradlew bootRun`, then
+`curl http://localhost:8080/tags`.
+
+---
+
+*Original README:*
+
+# ![RealWorld Example App using Kotlin and Spring](example-logo.png)
 
 > ### Spring boot + MyBatis codebase containing real world examples (CRUD, auth, advanced patterns, etc) that adheres to the [RealWorld](https://github.com/gothinkster/realworld-example-apps) spec and API.
 
@@ -54,6 +91,9 @@ Alternatively, you can run
     curl http://localhost:8080/tags
 
 # Try it out with [Docker](https://www.docker.com/)
+
+> **Note (fork):** `bootBuildImage` does not work at the current step: the Spring Boot 2.6 plugin calls Docker API
+> 1.24, which current Docker Engines reject. See [MIGRATION.md](MIGRATION.md).
 
 You'll need Docker installed.
 	

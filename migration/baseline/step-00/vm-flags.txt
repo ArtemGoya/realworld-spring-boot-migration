@@ -1,0 +1,2 @@
+528:
+-XX:CICompilerCount=12 -XX:ConcGCThreads=3 -XX:G1ConcRefinementThreads=13 -XX:G1HeapRegionSize=2097152 -XX:GCDrainStackTargetSize=64 -XX:InitialHeapSize=534773760 -XX:MarkStackSize=4194304 -XX:MaxHeapSize=8547991552 -XX:MaxNewSize=5127536640 -XX:MinHeapDeltaBytes=2097152 -XX:NonNMethodCodeHeapSize=7594288 -XX:NonProfiledCodeHeapSize=122031976 -XX:ProfiledCodeHeapSize=122031976 -XX:ReservedCodeCacheSize=251658240 -XX:+SegmentedCodeCache -XX:+UseCompressedClassPointers -XX:+UseCompressedOops -XX:+UseG1GC -XX:-UseLargePagesIndividualAllocation 

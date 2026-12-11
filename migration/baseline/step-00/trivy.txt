@@ -1,0 +1,91 @@
+Severity	CVE	Library	Installed	Fixed in
+CRITICAL	CVE-2025-24813	org.apache.tomcat.embed:tomcat-embed-core	9.0.56	11.0.3, 10.1.35, 9.0.99
+CRITICAL	CVE-2026-41293	org.apache.tomcat.embed:tomcat-embed-core	9.0.56	9.0.118, 10.1.55, 11.0.22
+CRITICAL	CVE-2026-43512	org.apache.tomcat.embed:tomcat-embed-core	9.0.56	9.0.118, 10.1.55, 11.0.22
+CRITICAL	CVE-2026-43515	org.apache.tomcat.embed:tomcat-embed-core	9.0.56	9.0.118, 10.1.55, 11.0.22
+CRITICAL	CVE-2026-55276	org.apache.tomcat.embed:tomcat-embed-core	9.0.56	11.0.23, 10.1.56, 9.0.119
+CRITICAL	CVE-2026-65182	org.apache.tomcat.embed:tomcat-embed-core	9.0.56	11.0.25, 10.1.58, 9.0.121
+CRITICAL	CVE-2026-65905	org.apache.tomcat.embed:tomcat-embed-core	9.0.56	11.0.25, 10.1.58, 9.0.121
+CRITICAL	CVE-2026-68525	org.apache.tomcat.embed:tomcat-embed-core	9.0.56	11.0.25, 10.1.58, 9.0.121
+CRITICAL	CVE-2023-34034	org.springframework.security:spring-security-config	5.6.1	5.6.12, 5.7.10, 5.8.5, 6.0.5, 6.1.2
+CRITICAL	CVE-2022-22978	org.springframework.security:spring-security-core	5.6.1	5.5.7, 5.6.4, 5.4.11
+CRITICAL	CVE-2022-31692	org.springframework.security:spring-security-core	5.6.1	5.7.5, 5.6.9
+CRITICAL	CVE-2022-22978	org.springframework.security:spring-security-web	5.6.1	5.5.7, 5.6.4, 5.4.11
+CRITICAL	CVE-2024-38821	org.springframework.security:spring-security-web	5.6.1	5.7.13, 5.8.15, 6.2.7, 6.0.13, 6.1.11, 6.3.4
+CRITICAL	CVE-2026-22732	org.springframework.security:spring-security-web	5.6.1	6.5.9, 7.0.4
+CRITICAL	CVE-2022-22965	org.springframework:spring-beans	5.3.15	5.2.20.RELEASE, 5.3.18
+CRITICAL	CVE-2016-1000027	org.springframework:spring-web	5.3.15	6.0.0
+CRITICAL	CVE-2022-22965	org.springframework:spring-webflux	5.3.15	5.2.20.RELEASE, 5.3.18
+CRITICAL	CVE-2026-47892	org.springframework:spring-webflux	5.3.15	7.0.9
+CRITICAL	CVE-2022-22965	org.springframework:spring-webmvc	5.3.15	5.2.20.RELEASE, 5.3.18
+CRITICAL	CVE-2023-20860	org.springframework:spring-webmvc	5.3.15	6.0.7, 5.3.26
+CRITICAL	CVE-2026-47884	org.springframework:spring-webmvc	5.3.15	7.0.9
+HIGH	CVE-2023-6378	ch.qos.logback:logback-classic	1.2.10	1.3.12, 1.4.12, 1.2.13
+HIGH	CVE-2023-6378	ch.qos.logback:logback-core	1.2.10	1.3.12, 1.4.12, 1.2.13
+HIGH	CVE-2025-52999	com.fasterxml.jackson.core:jackson-core	2.13.1	2.15.0
+HIGH	CVE-2026-68494	com.fasterxml.jackson.core:jackson-core	2.13.1	2.18.8, 2.21.4
+HIGH	CVE-2026-89425	com.fasterxml.jackson.core:jackson-core	2.13.1	2.21.7, 2.22.3, 2.18.11
+HIGH	CVE-2020-36518	com.fasterxml.jackson.core:jackson-databind	2.13.1	2.13.2.1, 2.12.6.1
+HIGH	CVE-2022-42003	com.fasterxml.jackson.core:jackson-databind	2.13.1	2.12.7.1, 2.13.4.2
+HIGH	CVE-2022-42004	com.fasterxml.jackson.core:jackson-databind	2.13.1	2.12.7.1, 2.13.4
+HIGH	CVE-2026-54512	com.fasterxml.jackson.core:jackson-databind	2.13.1	2.18.8, 3.1.4, 2.21.4
+HIGH	CVE-2026-54513	com.fasterxml.jackson.core:jackson-databind	2.13.1	2.18.8, 2.21.4, 3.1.4
+HIGH	CVE-2026-91776	com.fasterxml.jackson.core:jackson-databind	2.13.1	2.18.11, 2.21.7, 2.22.3
+HIGH	CVE-2026-91777	com.fasterxml.jackson.core:jackson-databind	2.13.1	2.21.7, 2.18.11, 2.22.3
+HIGH	CVE-2026-102554	com.google.guava:guava	30.0-jre	33.7.2-android
+HIGH	CVE-2026-102554	com.google.guava:guava	30.0-jre	33.7.2-android
+HIGH	CVE-2021-22569	com.google.protobuf:protobuf-java	3.9.0	3.16.1, 3.18.2, 3.19.2
+HIGH	CVE-2022-3509	com.google.protobuf:protobuf-java	3.9.0	3.16.3, 3.19.6, 3.20.3, 3.21.7
+HIGH	CVE-2022-3510	com.google.protobuf:protobuf-java	3.9.0	3.16.3, 3.19.6, 3.20.3, 3.21.7
+HIGH	CVE-2024-7254	com.google.protobuf:protobuf-java	3.9.0	3.25.5, 4.27.5, 4.28.2
+HIGH	CVE-2022-37734	com.graphql-java:graphql-java	17.3	17.4, 18.3
+HIGH	CVE-2023-28867	com.graphql-java:graphql-java	17.3	0.0.0-2023-03-20T01-49-44-80e3135, 17.5, 18.4, 19.4, 20.1
+HIGH	CVE-2024-40094	com.graphql-java:graphql-java	17.3	19.11, 20.9, 21.5
+HIGH	CVE-2023-1370	net.minidev:json-smart	2.4.7	2.4.9
+HIGH	CVE-2022-42252	org.apache.tomcat.embed:tomcat-embed-core	9.0.56	8.5.83, 9.0.68, 10.0.27, 10.1.1
+HIGH	CVE-2022-45143	org.apache.tomcat.embed:tomcat-embed-core	9.0.56	8.5.84, 9.0.69, 10.1.2
+HIGH	CVE-2023-24998	org.apache.tomcat.embed:tomcat-embed-core	9.0.56	10.1.5, 11.0.0-M5, 8.5.88, 9.0.71
+HIGH	CVE-2023-46589	org.apache.tomcat.embed:tomcat-embed-core	9.0.56	11.0.0-M11, 10.1.16, 9.0.83, 8.5.96
+HIGH	CVE-2024-34750	org.apache.tomcat.embed:tomcat-embed-core	9.0.56	11.0.0-M21, 10.1.25, 9.0.90
+HIGH	CVE-2024-38286	org.apache.tomcat.embed:tomcat-embed-core	9.0.56	11.0.0-M21, 10.1.25, 9.0.90
+HIGH	CVE-2024-50379	org.apache.tomcat.embed:tomcat-embed-core	9.0.56	11.0.2, 10.1.34, 9.0.98
+HIGH	CVE-2024-56337	org.apache.tomcat.embed:tomcat-embed-core	9.0.56	11.0.2, 10.1.34, 9.0.98
+HIGH	CVE-2025-48988	org.apache.tomcat.embed:tomcat-embed-core	9.0.56	11.0.8, 10.1.42, 9.0.106
+HIGH	CVE-2025-48989	org.apache.tomcat.embed:tomcat-embed-core	9.0.56	11.0.10, 10.1.44, 9.0.108
+HIGH	CVE-2025-52520	org.apache.tomcat.embed:tomcat-embed-core	9.0.56	11.0.9, 10.1.43, 9.0.107
+HIGH	CVE-2025-53506	org.apache.tomcat.embed:tomcat-embed-core	9.0.56	9.0.107, 10.1.43, 11.0.9
+HIGH	CVE-2025-55752	org.apache.tomcat.embed:tomcat-embed-core	9.0.56	11.0.11, 10.1.45, 9.0.109
+HIGH	CVE-2026-24880	org.apache.tomcat.embed:tomcat-embed-core	9.0.56	9.0.116, 10.1.52, 11.0.20
+HIGH	CVE-2026-34483	org.apache.tomcat.embed:tomcat-embed-core	9.0.56	9.0.116, 10.1.54, 11.0.21
+HIGH	CVE-2026-34487	org.apache.tomcat.embed:tomcat-embed-core	9.0.56	9.0.117, 10.1.54, 11.0.21
+HIGH	CVE-2026-41284	org.apache.tomcat.embed:tomcat-embed-core	9.0.56	9.0.118, 10.1.55, 11.0.22
+HIGH	CVE-2026-42498	org.apache.tomcat.embed:tomcat-embed-core	9.0.56	9.0.118, 10.1.55, 11.0.22
+HIGH	CVE-2026-43513	org.apache.tomcat.embed:tomcat-embed-core	9.0.56	9.0.118, 10.1.55, 11.0.22
+HIGH	CVE-2026-53404	org.apache.tomcat.embed:tomcat-embed-core	9.0.56	11.0.23, 10.1.56, 9.0.119
+HIGH	CVE-2026-55957	org.apache.tomcat.embed:tomcat-embed-core	9.0.56	11.0.5, 10.1.37, 9.0.101
+HIGH	CVE-2025-22235	org.springframework.boot:spring-boot	2.6.3	3.3.11, 3.4.5
+HIGH	CVE-2026-40973	org.springframework.boot:spring-boot	2.6.3	4.0.6, 3.5.14
+HIGH	CVE-2023-20883	org.springframework.boot:spring-boot-autoconfigure	2.6.3	3.0.7, 2.7.12, 2.6.15, 2.5.15
+HIGH	CVE-2026-41006	org.springframework.hateoas:spring-hateoas	1.4.1	3.0.4, 2.5.3
+HIGH	CVE-2026-41007	org.springframework.hateoas:spring-hateoas	1.4.1	3.0.4, 2.5.3
+HIGH	CVE-2024-22257	org.springframework.security:spring-security-core	5.6.1	5.7.12, 5.8.11, 6.1.8, 6.2.3
+HIGH	CVE-2025-22228	org.springframework.security:spring-security-crypto	5.6.1	6.3.8, 6.4.4, 6.2.10, 6.1.14, 6.0.16, 5.8.18, 5.7.16
+HIGH	CVE-2022-22970	org.springframework:spring-beans	5.3.15	5.2.22.RELEASE, 5.3.20
+HIGH	CVE-2022-22968	org.springframework:spring-context	5.3.15	5.3.19, 5.2.21.RELEASE
+HIGH	CVE-2025-41249	org.springframework:spring-core	5.3.15	6.2.11
+HIGH	CVE-2023-20863	org.springframework:spring-expression	5.3.15	6.0.8, 5.3.27, 5.2.24.RELEASE
+HIGH	CVE-2026-41849	org.springframework:spring-expression	5.3.15	
+HIGH	CVE-2026-41850	org.springframework:spring-expression	5.3.15	7.0.8, 6.2.19
+HIGH	CVE-2024-22243	org.springframework:spring-web	5.3.15	6.1.4, 6.0.17, 5.3.32
+HIGH	CVE-2024-22259	org.springframework:spring-web	5.3.15	6.1.5, 6.0.18, 5.3.33
+HIGH	CVE-2024-22262	org.springframework:spring-web	5.3.15	5.3.34, 6.0.19, 6.1.6
+HIGH	CVE-2024-38816	org.springframework:spring-webflux	5.3.15	6.1.13
+HIGH	CVE-2024-38819	org.springframework:spring-webflux	5.3.15	6.1.14
+HIGH	CVE-2026-41842	org.springframework:spring-webflux	5.3.15	7.0.8, 6.2.19
+HIGH	CVE-2024-38816	org.springframework:spring-webmvc	5.3.15	6.1.13
+HIGH	CVE-2024-38819	org.springframework:spring-webmvc	5.3.15	6.1.14
+HIGH	CVE-2026-41842	org.springframework:spring-webmvc	5.3.15	7.0.8, 6.2.19
+HIGH	CVE-2026-41845	org.springframework:spring-webmvc	5.3.15	7.0.8, 6.2.19
+HIGH	CVE-2023-32697	org.xerial:sqlite-jdbc	3.36.0.3	3.41.2.2
+HIGH	CVE-2022-1471	org.yaml:snakeyaml	1.29	2.0
+HIGH	CVE-2022-25857	org.yaml:snakeyaml	1.29	1.31

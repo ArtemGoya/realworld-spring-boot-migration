@@ -1,0 +1,7 @@
+// Gradle init script: shows the details of deprecation and unchecked compiler warnings without changing build.gradle.
+// Usage: ./gradlew clean compileJava compileTestJava -I migration/xlint.gradle
+allprojects {
+  tasks.withType(JavaCompile).configureEach {
+    options.compilerArgs += ['-Xlint:deprecation', '-Xlint:unchecked']
+  }
+}

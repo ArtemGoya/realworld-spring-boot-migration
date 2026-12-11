@@ -1,0 +1,119 @@
+# Migration log
+
+What broke in every step, why, and how it was fixed. The plan, the checklists and the step status are in
+[MIGRATION-PLAN.md](MIGRATION-PLAN.md).
+
+## Starting point (step 00)
+
+| | Version |
+| --- | --- |
+| JDK (local and CI) | Temurin 11.0.33.1 |
+| Gradle | 7.4 |
+| Spring Boot | 2.6.3 |
+| Netflix DGS | 4.9.21 |
+| MyBatis Spring Boot Starter | 2.2.2 |
+| jjwt | 0.11.2 |
+
+- Tests: 68 passed, 0 skipped, on Temurin 11.0.33.1
+- `spotlessCheck`: fixed in commit `f44c30d`: `DefaultJwtServiceTest`, line too long since upstream commit `9d96868`
+- Full runtime measurement (`migration/baseline/step-00/`, commit `3da6ac4`): startup 4.35 s (JVM running for
+  4.82 s), `./gradlew clean test` 21.5 s, live heap after startup 21.1 MiB, working set 185 MiB, boot jar 68.9 MiB,
+  known vulnerabilities 21 Critical and 69 High (Trivy 0.77.0, database of 2026-12-11)
+- `bootBuildImage`: N/A. The Spring Boot 2.6 plugin calls the Docker API 1.24
+  (`Docker API call to 'localhost/v1.24/images/create?fromImage=docker.io%2Fpaketobuildpacks%2Fbuilder%3Abase'
+  failed with status code 400 "Bad Request"`); the local Docker Engine 29.10.1 (Docker Desktop 4.102.0) accepts API
+  1.40 and newer. Checked again in every step; required from the first step in which the image builds.
+- Gradle deprecation warnings (`./gradlew clean test spotlessCheck --warning-mode all`):
+  - `:spotlessJava` uses the outputs of `:compileJava`, `:compileTestJava`, `:generateJava`, `:processResources` and
+    `:test` without declaring a dependency (implicit dependency, deprecated, an error in Gradle 8.0). Cause: the
+    Spotless `target project.fileTree(project.rootDir)` in `build.gradle` is rooted at the project directory, which
+    contains `build/`. Execution optimizations are disabled for `:spotlessJava`. Has to be gone in step 06 (Gradle 8).
+- Compiler warnings (`./gradlew clean compileJava compileTestJava -I migration/xlint.gradle`, i.e. `-Xlint:deprecation`
+  and `-Xlint:unchecked`); test code has none:
+  - `[deprecation]` `GraphQLCustomizeExceptionHandler.java:31` overrides `DataFetcherExceptionHandler.onException(...)`,
+    deprecated in graphql-java 17 (17.3 comes with DGS 4.9.21); replacement: `handleException(...)` returning
+    `CompletableFuture`. Has to be gone in step 03.
+  - `[unchecked]` `GraphQLCustomizeExceptionHandler.java:110`: `add` on a raw `List` in `errorsToMap`. Not a
+    deprecation; added to the Modernization backlog.
+- Other observations:
+  - `RealworldApplicationTests` runs without the `test` profile and creates `dev.db` in the project root.
+  - The DGS codegen Gradle plugin adds `com.netflix.graphql.dgs.codegen:graphql-dgs-codegen-client-core` (5.0.6, the
+    plugin's own version) to the `implementation` dependencies; it is not declared in `build.gradle`. A bump of the
+    codegen plugin therefore also changes a runtime dependency of the application.
+
+### Measuring method (runtime baseline)
+
+Not changed after step 00. What is measured, and when (quick check at every step, full measurement in steps 00, 10
+and 11): see Baseline → Runtime baseline in [MIGRATION-PLAN.md](MIGRATION-PLAN.md). The numbers come from a laptop and
+are indicative.
+
+- Machine: Intel Core i7-11800H (8 cores / 16 threads), 32 GB RAM, Windows 11 Home
+- Conditions: on AC power, the same Windows power mode every time, run from a standalone Git Bash window; IDE,
+  browser and Docker Desktop closed, no other Java processes (Gradle daemons stopped with `./gradlew --stop`, checked
+  with `jps`). When the image size is measured, the image is built first and Docker Desktop closed before the
+  measurement. In step 00, one run was about 25 % slower (startup 5.29 s instead of
+  4.15–4.35 s), most likely because Docker Desktop or another Java process was running
+- Build: `./gradlew clean bootJar` on the step's JDK, then `dev.db` deleted before every start
+- Start: `java -jar build/libs/<name>.jar` (not the `-plain` jar), default JVM settings; one warm-up start, then the
+  median of 3. Both numbers from the log line "Started RealWorldApplication in X seconds (JVM running for Y)"
+  (Boot 3+: "process running for Y")
+- Memory after startup: `jcmd <pid> GC.run`, then `jcmd <pid> GC.heap_info` (live heap); working set of the process;
+  `jcmd <pid> VM.flags`
+- Test time: `./gradlew clean test`, one warm-up run, then the median of 3
+- Image size: `docker image ls`, with the builder used by `bootBuildImage`
+- Known vulnerabilities: `trivy rootfs` on the boot jar, Critical and High counted; Trivy version and database
+  date recorded
+- Results of the full measurement: `migration/baseline/<step-id>/`
+
+## Steps
+
+<!--
+Template of an entry. Copy it for every step; fill in the first part before any code change and the second part
+when closing the step.
+
+### Step <NN>: <scope>
+
+Branch `migrate/<NN>-<name>`, started <YYYY-MM-DD>, closed <YYYY-MM-DD>, pull request <#n>, tag `step-<NN>-<name>`.
+
+**Before the change**
+
+- Goal: <what changes>
+- Applies to this project (from the migration guide and release notes, each with a link and the place in the code):
+  - <item> → <file or dependency>
+- Expected: <what should break, what should stay the same>
+- Risks: <...>
+
+**After the change**
+
+- What broke, root cause and fix, one item per problem:
+  - **<symptom>**: <root cause, with a link>. Fix: <what was changed, commit>.
+- API changes (golden files of the contract tests): <none, or what changed, why, approved on YYYY-MM-DD>
+- Quick runtime check against the previous step: tests <n / skipped>, coverage <%>, jar <MB>, image <MB or N/A>;
+  startup log <no new warnings, or which ones>; accepted differences: <none, or what and why>
+- Debts (approved workarounds): <none, or what, why, and when it is removed>
+- Where Claude's suggestions were wrong or incomplete: <...>
+- Time spent: <h>
+-->
+
+## Accepted API changes
+
+Every changed golden file of the contract tests, with the step, the reason and the date of the approval.
+
+| Step | Golden file | Change | Reason |
+| --- | --- | --- | --- |
+
+## Debts
+
+Approved workarounds that still have to be removed.
+
+| Step | Workaround | Why | Removed in |
+| --- | --- | --- | --- |
+
+## Modernization backlog
+
+Ideas collected during the migration steps, done on separate branches after step 10.
+
+- Remove the generated default user: the startup log shows "Using generated security password" because
+  `UserDetailsServiceAutoConfiguration` creates an in-memory user that the JWT authentication does not use.
+- Type the map in `GraphQLCustomizeExceptionHandler.errorsToMap` (`Map<String, List<String>>`) instead of the raw `List`
+  cast (compiler `[unchecked]` warning).

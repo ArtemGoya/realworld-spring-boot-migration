@@ -1,0 +1,33 @@
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+ :: Spring Boot ::                (v2.6.3)
+
+2026-12-11 22:58:43.924  INFO 4840 --- [           main] io.spring.RealWorldApplication           : Starting RealWorldApplication using Java 11.0.33.1 on <host> with PID 4840 (<jar> started by <user> in <dir>)
+2026-12-11 22:58:43.941  INFO 4840 --- [           main] io.spring.RealWorldApplication           : No active profile set, falling back to default profiles: default
+2026-12-11 22:58:45.659  INFO 4840 --- [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat initialized with port(s): 8080 (http)
+2026-12-11 22:58:45.674  INFO 4840 --- [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-12-11 22:58:45.674  INFO 4840 --- [           main] org.apache.catalina.core.StandardEngine  : Starting Servlet engine: [Apache Tomcat/9.0.56]
+2026-12-11 22:58:45.715  INFO 4840 --- [           main] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring embedded WebApplicationContext
+2026-12-11 22:58:45.715  INFO 4840 --- [           main] w.s.c.ServletWebServerApplicationContext : Root WebApplicationContext: initialization completed in 1728 ms
+2026-12-11 22:58:46.637  INFO 4840 --- [           main] .s.s.UserDetailsServiceAutoConfiguration : 
+
+Using generated security password: 7f63ad13-84b0-4433-92e9-ef44a578d270
+
+2026-12-11 22:58:46.733  INFO 4840 --- [           main] o.s.s.web.DefaultSecurityFilterChain     : Will secure any request with [org.springframework.security.web.context.request.async.WebAsyncManagerIntegrationFilter@20ed3303, org.springframework.security.web.context.SecurityContextPersistenceFilter@4a29f290, org.springframework.security.web.header.HeaderWriterFilter@5aae8eb5, org.springframework.web.filter.CorsFilter@3adbe50f, org.springframework.security.web.authentication.logout.LogoutFilter@1763992e, io.spring.api.security.JwtTokenFilter@5c41d037, org.springframework.security.web.savedrequest.RequestCacheAwareFilter@44f3fe83, org.springframework.security.web.servletapi.SecurityContextHolderAwareRequestFilter@7a6ebe1e, org.springframework.security.web.authentication.AnonymousAuthenticationFilter@3a627c80, org.springframework.security.web.session.SessionManagementFilter@4bb8855f, org.springframework.security.web.access.ExceptionTranslationFilter@2a49fe, org.springframework.security.web.access.intercept.FilterSecurityInterceptor@1542af63]
+2026-12-11 22:58:47.018  INFO 4840 --- [           main] c.n.g.d.w.a.GraphiQLConfigurer           : Configuring GraphiQL to use GraphQL endpoint at '/graphql'
+2026-12-11 22:58:47.559  INFO 4840 --- [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-12-11 22:58:47.671  INFO 4840 --- [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-12-11 22:58:47.687  INFO 4840 --- [           main] o.f.c.internal.license.VersionPrinter    : Flyway Community Edition 8.0.5 by Redgate
+2026-12-11 22:58:47.687  INFO 4840 --- [           main] o.f.c.i.database.base.BaseDatabaseType   : Database: jdbc:sqlite:dev.db (SQLite 3.36)
+2026-12-11 22:58:47.708  INFO 4840 --- [           main] o.f.core.internal.command.DbValidate     : Successfully validated 1 migration (execution time 00:00.007s)
+2026-12-11 22:58:47.708  INFO 4840 --- [           main] o.f.c.i.s.JdbcTableSchemaHistory         : Creating Schema History table "main"."flyway_schema_history" ...
+2026-12-11 22:58:47.722  INFO 4840 --- [           main] o.f.core.internal.command.DbMigrate      : Current version of schema "main": << Empty Schema >>
+2026-12-11 22:58:47.722  INFO 4840 --- [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "main" to version "1 - create tables"
+2026-12-11 22:58:47.722  INFO 4840 --- [           main] o.f.core.internal.command.DbMigrate      : Successfully applied 1 migration to schema "main", now at version v1 (execution time 00:00.009s)
+2026-12-11 22:58:47.797  INFO 4840 --- [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat started on port(s): 8080 (http) with context path ''
+2026-12-11 22:58:47.813  INFO 4840 --- [           main] io.spring.RealWorldApplication           : Started RealWorldApplication in 4.315 seconds (JVM running for 4.751)
