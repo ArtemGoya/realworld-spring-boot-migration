@@ -20,10 +20,18 @@ What broke in every step, why, and how it was fixed. The plan, the checklists an
   (`Docker API call to 'localhost/v1.24/images/create?...' failed with status code 400`); the local Docker Engine
   <version> accepts API <MinAPIVersion from `docker version`> and newer. Checked again in every step; required from the first step in which the image
   builds.
-- Gradle deprecation warnings (`./gradlew clean test --warning-mode all`):
-  - <warning text, task, the step in which it has to be gone>
-- Compiler deprecation warnings:
-  - <class, deprecated API, the step in which it has to be gone>
+- Gradle deprecation warnings (`./gradlew clean test spotlessCheck --warning-mode all`):
+  - `:spotlessJava` uses the outputs of `:compileJava`, `:compileTestJava`, `:generateJava`, `:processResources` and
+    `:test` without declaring a dependency (implicit dependency, deprecated, an error in Gradle 8.0). Cause: the
+    Spotless `target project.fileTree(project.rootDir)` in `build.gradle` is rooted at the project directory, which
+    contains `build/`. Execution optimizations are disabled for `:spotlessJava`. Has to be gone in step 06 (Gradle 8).
+- Compiler warnings (`./gradlew clean compileJava compileTestJava -I migration/xlint.gradle`, i.e. `-Xlint:deprecation`
+  and `-Xlint:unchecked`); test code has none:
+  - `[deprecation]` `GraphQLCustomizeExceptionHandler.java:31` overrides `DataFetcherExceptionHandler.onException(...)`,
+    deprecated in graphql-java 17 (17.3 comes with DGS 4.9.21); replacement: `handleException(...)` returning
+    `CompletableFuture`. Has to be gone in step 03.
+  - `[unchecked]` `GraphQLCustomizeExceptionHandler.java:110`: `add` on a raw `List` in `errorsToMap`. Not a
+    deprecation; added to the Modernization backlog.
 - Other observations:
   - `RealworldApplicationTests` runs without the `test` profile and creates `dev.db` in the project root.
   - <...>
@@ -90,3 +98,5 @@ Ideas collected during the migration steps, done on separate branches after step
 
 - Remove the generated default user: the startup log shows "Using generated security password" because
   `UserDetailsServiceAutoConfiguration` creates an in-memory user that the JWT authentication does not use.
+- Type the map in `GraphQLCustomizeExceptionHandler.errorsToMap` (`Map<String, List<String>>`) instead of the raw `List`
+  cast (compiler `[unchecked]` warning).

@@ -145,9 +145,9 @@ Starting point:
 - [x] Red tests and format violations on the starting point fixed or explicitly documented. Known: `spotlessCheck`
       fails on `DefaultJwtServiceTest` (line too long since upstream commit `9d96868`, "chore: upgrade jjwt
       dependency"); fixed with `spotlessApply` in a separate commit with no other change
-- [ ] Gradle deprecation warnings listed with `./gradlew clean test --warning-mode all` in `MIGRATION.md`; they
+- [x] Gradle deprecation warnings listed with `./gradlew clean test spotlessCheck --warning-mode all` in `MIGRATION.md`; they
       become errors in Gradle 8 (step 06)
-- [ ] Compiler deprecation warnings listed in `MIGRATION.md`
+- [x] Compiler deprecation warnings listed in `MIGRATION.md`
 - [ ] Dependency tree saved to `migration/dependencies-step-00.txt`
 - [ ] Runtime baseline recorded into `migration/baseline/step-00/` and committed (see Baseline); the API contract is
       captured in step 01
