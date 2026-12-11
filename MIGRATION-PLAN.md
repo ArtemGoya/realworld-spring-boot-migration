@@ -148,7 +148,7 @@ Starting point:
 - [x] Gradle deprecation warnings listed with `./gradlew clean test spotlessCheck --warning-mode all` in `MIGRATION.md`; they
       become errors in Gradle 8 (step 06)
 - [x] Compiler deprecation warnings listed in `MIGRATION.md`
-- [ ] Dependency tree saved to `migration/dependencies-step-00.txt`
+- [x] Dependency tree saved to `migration/dependencies-step-00.txt`
 - [ ] Runtime baseline recorded into `migration/baseline/step-00/` and committed (see Baseline); the API contract is
       captured in step 01
 - [ ] `MIGRATION.md` filled in: starting point, measuring method of the runtime baseline, `bootBuildImage` N/A with

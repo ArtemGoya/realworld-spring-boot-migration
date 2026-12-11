@@ -34,6 +34,9 @@ What broke in every step, why, and how it was fixed. The plan, the checklists an
     deprecation; added to the Modernization backlog.
 - Other observations:
   - `RealworldApplicationTests` runs without the `test` profile and creates `dev.db` in the project root.
+  - The DGS codegen Gradle plugin adds `com.netflix.graphql.dgs.codegen:graphql-dgs-codegen-client-core` (5.0.6, the
+    plugin's own version) to the `implementation` dependencies; it is not declared in `build.gradle`. A bump of the
+    codegen plugin therefore also changes a runtime dependency of the application.
   - <...>
 
 ### Measuring method (runtime baseline)
