@@ -13,7 +13,7 @@ There is no long-lived migration branch.
 
 | Step | Scope | Status | Branch | Tag |
 | --- | --- | --- | --- | --- |
-| 00 | Preparation and runtime baseline (Java 11, Boot 2.6.3) | in progress | `migrate/00-baseline` | `step-00-baseline` |
+| 00 | Preparation and runtime baseline (Java 11, Boot 2.6.3) | done | `migrate/00-baseline` | `step-00-baseline` |
 | 01 | Contract tests of the REST and GraphQL API (Java 11, Boot 2.6.3, tests only) | todo | `migrate/01-contract-tests` | `step-01-contract-tests` |
 | 02 | Java 11 → 17 (on Boot 2.6.3) | todo | `migrate/02-java17` | `step-02-java17` |
 | 03 | Boot 2.6.3 → 2.7.18 | todo | `migrate/03-boot2.7` | `step-03-boot2.7` |
