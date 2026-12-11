@@ -2,7 +2,7 @@
 
 Each step changes one thing, lives on its own branch, and is closed only when the build is green, the contract
 tests pass without changes to their golden files (or every change is recorded in `MIGRATION.md` and approved
-explicitly), and the runtime baseline shows no unexplained difference.
+explicitly), and the quick runtime check shows no unexplained difference.
 The exact Spring Boot 4.x target is decided after step 07.
 
 `main` is treated as production: every closed step is a pull request merged into `main` with a merge commit
@@ -32,7 +32,7 @@ Status values: `todo`, `in progress`, `done`.
 ## Baseline
 
 The baseline has two parts: the API contract, guarded by automated contract tests from step 01 on, and the runtime
-baseline, recorded by hand from step 00 on.
+baseline, measured from step 00 on.
 
 ### API contract: contract tests (from step 01)
 
@@ -78,18 +78,38 @@ explicitly before the step is closed. In step 10,
 
 ### Runtime baseline (from step 00)
 
-Recorded at the close of every step into `migration/baseline/<step-id>/` (`step-00` first) and compared with the
-previous step; accepted differences are listed in `MIGRATION.md`. In step 10, the baseline of step 09 is
-compared with step 00 once more for the final README.
+Two levels, so that measuring stays cheap: a quick check at the close of every step, which catches regressions, and a
+full measurement only three times, for the before/after numbers in the README. Accepted differences are listed in
+`MIGRATION.md`.
 
-**Always measured the same way:** same machine, the step's JDK, `./gradlew clean bootJar`, `dev.db` deleted before
-every start, the application started from the boot jar in `build/libs/` (not the `-plain` jar, not `bootRun`).
-The method is written down in `MIGRATION.md` in step 00 and not changed afterwards.
+**Quick check, at the close of every step** (a few minutes; recorded in the step's entry in `MIGRATION.md` and
+compared with the previous step):
 
-- **Startup log** of the first start on a fresh database: warnings, Flyway output, the security filter chain
-- **Metrics:** number of tests (passed / skipped); line coverage from the JaCoCo report (from step 01); time of
-  `./gradlew clean test`; startup time (median of 5 starts, "Started RealWorldApplication in … seconds");
-  heap after startup (`jcmd <pid> GC.heap_info`); size of the boot jar; size of the container image
+- Number of tests (passed / skipped); line coverage from the JaCoCo report (from step 01)
+- One start of the boot jar on a fresh database: startup log checked for errors and new warnings, Flyway output and
+  the security filter chain
+- Size of the boot jar; size of the container image once `bootBuildImage` works
+
+**Full measurement, in steps 00, 10 and 11 only** (recorded into `migration/baseline/<step-id>/`; step 10 measures the
+final state of the migration, after step 09):
+
+- Startup log of the first start on a fresh database
+- Startup time: one warm-up start, then the median of 3 starts; both numbers from the log line
+  "Started RealWorldApplication in X seconds (JVM running for Y)" (Boot 3+: "process running for Y")
+- Memory after startup: `jcmd <pid> GC.run`, then `jcmd <pid> GC.heap_info` (live heap); working set of the
+  process; JVM flags (`jcmd <pid> VM.flags`). Default JVM settings, no `-Xmx`
+- Time of `./gradlew clean test`: one warm-up run, then the median of 3
+- Size of the boot jar; size of the container image (N/A in step 00), with the builder noted: most of the image
+  difference comes from the Paketo builder and its base image, not from the application
+- Known vulnerabilities in the dependencies: `trivy rootfs` on the boot jar (Trivy reads JAR files in
+  `rootfs` mode, not in `fs` mode), number of Critical and High findings, with the Trivy version and the date of its
+  database
+
+**Always measured the same way:** same machine and conditions, the step's JDK, `./gradlew clean bootJar`, `dev.db`
+deleted before every start, the application started from the boot jar in `build/libs/` (not the `-plain` jar, not
+`bootRun`). The method is written down in `MIGRATION.md` in step 00 and not changed afterwards. The numbers come from
+a laptop and are indicative; no load test.
+
 - **Packaging:** `./gradlew bootBuildImage` builds an image and the container starts. N/A in step 00: the Spring Boot
   2.6 plugin calls the Docker API 1.24, which the local Docker Engine rejects (its minimum API
   version is recorded in `MIGRATION.md`). The cause is recorded
@@ -114,12 +134,11 @@ The method is written down in `MIGRATION.md` in step 00 and not changed afterwar
 - [ ] Application starts without errors or new warnings in the startup log
 - [ ] Contract tests pass without changes to the golden files from step 02 on (`git diff main -- src/test/resources/contract/` is empty);
       every changed golden file is recorded in `MIGRATION.md` and approved explicitly
-- [ ] Runtime baseline recorded into `migration/baseline/<step-id>/` the same way as in step 00 (see Baseline) and
-      compared with the previous step; every new difference fixed, or accepted and explained in `MIGRATION.md`
+- [ ] Quick runtime check done (see Baseline → Runtime baseline), recorded in the `MIGRATION.md` entry and compared
+      with the previous step (coverage: from step 01); every new difference fixed, or accepted and explained
 - [ ] Flyway creates the tables on a clean database (`dev.db` deleted before the start)
 - [ ] `./gradlew bootBuildImage` works and the container starts (N/A until the step recorded in `MIGRATION.md`)
 - [ ] `spring-boot-properties-migrator`, if added for the step, reports nothing and is removed
-- [ ] Metrics compared with the previous step and with step 00 (coverage: with step 01)
 - [ ] Whole diff reviewed, first by me, then with Claude; nothing unrelated to the step
 - [ ] `MIGRATION.md` entry completed: what broke, root cause, fix, time spent, open debts, and where Claude's
       suggestions were wrong or incomplete
@@ -149,8 +168,8 @@ Starting point:
       become errors in Gradle 8 (step 06)
 - [x] Compiler deprecation warnings listed in `MIGRATION.md`
 - [x] Dependency tree saved to `migration/dependencies-step-00.txt`
-- [ ] Runtime baseline recorded into `migration/baseline/step-00/` and committed (see Baseline); the API contract is
-      captured in step 01
+- [ ] Full runtime measurement recorded into `migration/baseline/step-00/` and committed (see Baseline → Runtime
+      baseline); the API contract is captured in step 01
 - [ ] `MIGRATION.md` filled in: starting point, measuring method of the runtime baseline, `bootBuildImage` N/A with
       its cause, initial "Modernization backlog"
 
@@ -301,7 +320,11 @@ References: [Spring Boot 4.1 Release Notes](https://github.com/spring-projects/s
 Documentation only: no change in `src/main`, `build.gradle` or the tests. The final README template is kept outside
 the repository.
 
-- [ ] Runtime baseline of step 09 compared with step 00 (see Baseline → Runtime baseline)
+- [ ] Full runtime measurement of the final migration state recorded into `migration/baseline/step-10/` and compared
+      with step 00, known vulnerabilities included (see Baseline → Runtime baseline)
+- [ ] Known vulnerabilities compared on the same Trivy database: the boot jar of `step-00-baseline` built again (on
+      JDK 11) and scanned on the same day as the final jar, because the counts in step 00 depend on the database of
+      that day; both counts and the libraries whose findings are gone go to the README
 - [ ] Accepted API changes listed with `git diff step-01-contract-tests -- src/test/resources/contract/` and checked
       against "Accepted API changes" in `MIGRATION.md`
 - [ ] `README.md` rewritten for the final state from the template, replacing the "About this fork" section:
@@ -318,15 +341,18 @@ migration steps. Each item is its own commit (or its own branch if large), and t
 - [ ] Modern Java in the codebase: records for DTOs/params, pattern matching, switch expressions, text blocks
 - [ ] Replace joda-time with `java.time` (affects `JacksonCustomizations` and MyBatis type handlers)
 - [ ] Replace Netflix DGS with Spring for GraphQL
-- [ ] Virtual threads (`spring.threads.virtual.enabled=true`), measured against the runtime baseline
-- [ ] JVM options: `-XX:+UseCompactObjectHeaders` and AOT cache, measured against the runtime baseline
+- [ ] Virtual threads (`spring.threads.virtual.enabled=true`); no performance claim without a load test, which is
+      out of scope
+- [ ] JVM options: `-XX:+UseCompactObjectHeaders` and AOT cache; startup time and memory measured before and after
+      with the method from `MIGRATION.md`
 - [ ] Remaining items from the backlog
 
 ## Step 11: summary of the modernization
 
 Documentation only, after every modernization item is merged.
 
-- [ ] Runtime baseline after the modernization compared with step 09 and step 00
+- [ ] Full runtime measurement after the modernization recorded into `migration/baseline/step-11/` and compared with
+      step 10 and step 00
 - [ ] "Modernization after the migration" section of `README.md` filled in from the template: only what was actually
       done, with the measured effect and links
 - [ ] Before/after table and badges updated where the modernization changed the stack (e.g. Spring for GraphQL instead

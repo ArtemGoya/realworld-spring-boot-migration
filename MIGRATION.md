@@ -41,15 +41,24 @@ What broke in every step, why, and how it was fixed. The plan, the checklists an
 
 ### Measuring method (runtime baseline)
 
-Same for every step; see Baseline in [MIGRATION-PLAN.md](MIGRATION-PLAN.md).
+Not changed after step 00. What is measured, and when (quick check at every step, full measurement in steps 00, 10
+and 11): see Baseline → Runtime baseline in [MIGRATION-PLAN.md](MIGRATION-PLAN.md). The numbers come from a laptop and
+are indicative.
 
-- Machine: <CPU, RAM, OS>; nothing else running
-- Build: `./gradlew clean bootJar`, then `dev.db` deleted before every start
-- Start: `java -jar build/libs/<name>.jar` (not the `-plain` jar), 5 starts, median of
-  "Started RealWorldApplication in … seconds"
-- Heap after startup: `jcmd <pid> GC.heap_info`, a few seconds after the start
-- Test time: `./gradlew clean test`, <one warm-up run, then the median of 3>
-- Results: `migration/baseline/<step-id>/`
+- Machine: Intel Core i7-11800H (8 cores / 16 threads), 32 GB RAM, Windows 11 Home
+- Conditions: on AC power, the same Windows power mode every time, no other heavy applications running (IDE and
+  browser closed)
+- Build: `./gradlew clean bootJar` on the step's JDK, then `dev.db` deleted before every start
+- Start: `java -jar build/libs/<name>.jar` (not the `-plain` jar), default JVM settings; one warm-up start, then the
+  median of 3. Both numbers from the log line "Started RealWorldApplication in X seconds (JVM running for Y)"
+  (Boot 3+: "process running for Y")
+- Memory after startup: `jcmd <pid> GC.run`, then `jcmd <pid> GC.heap_info` (live heap); working set of the process;
+  `jcmd <pid> VM.flags`
+- Test time: `./gradlew clean test`, one warm-up run, then the median of 3
+- Image size: `docker image ls`, with the builder used by `bootBuildImage`
+- Known vulnerabilities: `trivy rootfs` on the boot jar, Critical and High counted; Trivy version and database
+  date recorded
+- Results of the full measurement: `migration/baseline/<step-id>/`
 
 ## Steps
 
@@ -74,8 +83,8 @@ Branch `migrate/<NN>-<name>`, started <YYYY-MM-DD>, closed <YYYY-MM-DD>, pull re
 - What broke, root cause and fix, one item per problem:
   - **<symptom>**: <root cause, with a link>. Fix: <what was changed, commit>.
 - API changes (golden files of the contract tests): <none, or what changed, why, approved on YYYY-MM-DD>
-- Runtime baseline against the previous step: <no difference, or the accepted differences>
-- Metrics: tests <n / skipped>, coverage <%>, test time <s>, startup <s>, heap <MB>, jar <MB>, image <MB or N/A>
+- Quick runtime check against the previous step: tests <n / skipped>, coverage <%>, jar <MB>, image <MB or N/A>;
+  startup log <no new warnings, or which ones>; accepted differences: <none, or what and why>
 - Debts (approved workarounds): <none, or what, why, and when it is removed>
 - Where Claude's suggestions were wrong or incomplete: <...>
 - Time spent: <h>

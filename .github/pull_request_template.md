@@ -11,7 +11,7 @@
 - [ ] `./gradlew clean test spotlessCheck` green locally and in CI, on the step's JDK
 - [ ] Test count not lower than after the previous step; nothing skipped, disabled or deleted
 - [ ] Contract tests pass without golden file changes, or every change is listed in `MIGRATION.md` and approved
-- [ ] Runtime baseline recorded and compared with the previous step
+- [ ] Quick runtime check done and compared with the previous step
 - [ ] No new warnings in the startup log; no new compiler or Gradle deprecation warnings, or each one explained
 - [ ] No workaround, or each one approved and logged as debt in `MIGRATION.md`
 - [ ] Nothing unrelated to the step in the diff
@@ -19,12 +19,11 @@
 
 ## Metrics
 
+<!-- Quick check. Startup time, memory, test time and vulnerabilities: full measurement in steps 00, 10 and 11 only. -->
+
 | | Previous step | This step |
 | --- | --- | --- |
 | Tests (passed / skipped) | | |
 | Line coverage | | |
-| `./gradlew clean test` time | | |
-| Startup time | | |
-| Heap after startup | | |
 | Boot jar size | | |
 | Container image size | | |

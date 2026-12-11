@@ -26,8 +26,9 @@ Baseline stack (relevant when upgrading): Java 11, Spring Boot 2.6.3, Gradle 7.4
 - Do not edit, create or delete files unless explicitly asked for that specific change.
 - Never commit, push, merge or tag: the developer does all of it.
 - You may run checks on request: build and tests (including the contract tests), `git status` / `diff` / `log`,
-  the dependency tree, starting the application, measuring the runtime baseline on a fresh database and showing the
-  differences against the previous step's runtime baseline in `migration/baseline/` (none for step 00).
+  the dependency tree, starting the application, the quick runtime check and the full runtime measurement on a fresh
+  database (see Baseline → Runtime baseline in `MIGRATION-PLAN.md`), and showing the differences against the
+  previous measurement (none for step 00).
   Do not write to `migration/baseline/` and do not update golden files in `src/test/resources/contract/`:
   that is the developer's job.
 - Review plans against the official migration guides and the code, and point out what is missing.
