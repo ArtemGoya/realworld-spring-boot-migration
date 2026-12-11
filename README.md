@@ -13,8 +13,8 @@ of a production service would be done:
 
 - one version change per step, never the JDK and Spring Boot together,
 - every step is a pull request that is merged to `main` only with a green build and is released as a tag,
-- the API contract is protected by contract tests of every REST endpoint and GraphQL operation, written against the
-  original stack before the first version change and run in CI on every commit,
+- the API contract is protected by contract tests of every REST endpoint and GraphQL operation (from step 01),
+  written against the original stack before the first version change and run in CI on every commit,
 - every problem, its root cause and its fix are recorded in the migration log,
 - [Claude Code](https://code.claude.com/docs) works as an assistant within explicit rules ([CLAUDE.md](CLAUDE.md)):
   it proposes the plan of each step, which I approve; I carry out the steps, with Claude explaining failures, running

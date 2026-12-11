@@ -138,6 +138,12 @@ for i in $(seq 0 "$RUNS"); do
   stop_app
 done
 rm -f dev.db
+# The startup log is committed: host name, user name and local paths replaced with placeholders
+sed -i -E \
+  -e 's/ on [^ ]+ with PID ([0-9]+)/ on <host> with PID \1/' \
+  -e 's/with PID ([0-9]+) \(.* started by .* in [^)]*\)/with PID \1 (<jar> started by <user> in <dir>)/' \
+  -e 's/[A-Za-z]:\\Users\\[^\\ ]+/<home>/g' \
+  "$OUT/startup-first.log"
 {
   echo "## Startup (fresh dev.db, default JVM settings)"
   echo
