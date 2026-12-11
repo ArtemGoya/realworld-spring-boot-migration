@@ -16,10 +16,13 @@ What broke in every step, why, and how it was fixed. The plan, the checklists an
 
 - Tests: 68 passed, 0 skipped, on Temurin 11.0.33.1
 - `spotlessCheck`: fixed in commit `2903d34`: `DefaultJwtServiceTest`, line too long since upstream commit `9d96868`
+- Full runtime measurement (`migration/baseline/step-00/`, commit `94ca881`): startup 4.35 s (JVM running for
+  4.82 s), `./gradlew clean test` 21.5 s, live heap after startup 21.1 MiB, working set 185 MiB, boot jar 68.9 MiB,
+  known vulnerabilities 21 Critical and 69 High (Trivy 0.77.0, database of 2026-12-11)
 - `bootBuildImage`: N/A. The Spring Boot 2.6 plugin calls the Docker API 1.24
-  (`Docker API call to 'localhost/v1.24/images/create?...' failed with status code 400`); the local Docker Engine
-  <version> accepts API <MinAPIVersion from `docker version`> and newer. Checked again in every step; required from the first step in which the image
-  builds.
+  (`Docker API call to 'localhost/v1.24/images/create?fromImage=docker.io%2Fpaketobuildpacks%2Fbuilder%3Abase'
+  failed with status code 400 "Bad Request"`); the local Docker Engine 29.10.1 (Docker Desktop 4.102.0) accepts API
+  1.40 and newer. Checked again in every step; required from the first step in which the image builds.
 - Gradle deprecation warnings (`./gradlew clean test spotlessCheck --warning-mode all`):
   - `:spotlessJava` uses the outputs of `:compileJava`, `:compileTestJava`, `:generateJava`, `:processResources` and
     `:test` without declaring a dependency (implicit dependency, deprecated, an error in Gradle 8.0). Cause: the
@@ -37,7 +40,6 @@ What broke in every step, why, and how it was fixed. The plan, the checklists an
   - The DGS codegen Gradle plugin adds `com.netflix.graphql.dgs.codegen:graphql-dgs-codegen-client-core` (5.0.6, the
     plugin's own version) to the `implementation` dependencies; it is not declared in `build.gradle`. A bump of the
     codegen plugin therefore also changes a runtime dependency of the application.
-  - <...>
 
 ### Measuring method (runtime baseline)
 
@@ -46,8 +48,11 @@ and 11): see Baseline → Runtime baseline in [MIGRATION-PLAN.md](MIGRATION-PLAN
 are indicative.
 
 - Machine: Intel Core i7-11800H (8 cores / 16 threads), 32 GB RAM, Windows 11 Home
-- Conditions: on AC power, the same Windows power mode every time, no other heavy applications running (IDE and
-  browser closed)
+- Conditions: on AC power, the same Windows power mode every time, run from a standalone Git Bash window; IDE,
+  browser and Docker Desktop closed, no other Java processes (Gradle daemons stopped with `./gradlew --stop`, checked
+  with `jps`). When the image size is measured, the image is built first and Docker Desktop closed before the
+  measurement. In step 00, one run was about 25 % slower (startup 5.29 s instead of
+  4.15–4.35 s), most likely because Docker Desktop or another Java process was running
 - Build: `./gradlew clean bootJar` on the step's JDK, then `dev.db` deleted before every start
 - Start: `java -jar build/libs/<name>.jar` (not the `-plain` jar), default JVM settings; one warm-up start, then the
   median of 3. Both numbers from the log line "Started RealWorldApplication in X seconds (JVM running for Y)"
