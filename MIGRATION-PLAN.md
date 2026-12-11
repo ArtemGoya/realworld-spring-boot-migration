@@ -156,7 +156,7 @@ Starting point:
 
 Documentation:
 
-- [ ] `README.md`: an "About this fork" section at the top (upstream link, goal, target stack, links to
+- [x] `README.md`: an "About this fork" section at the top (upstream link, goal, target stack, links to
       `MIGRATION-PLAN.md` and `MIGRATION.md`); CI badge points to the fork; original credits and `LICENSE` kept
 
 ## Step 01: contract tests (on Java 11 + Boot 2.6.3)
