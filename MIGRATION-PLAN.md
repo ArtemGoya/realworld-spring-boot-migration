@@ -184,8 +184,14 @@ Adds tests only: no version bump and no change in `src/main`. The API contract i
 before the first version change (see Baseline → API contract).
 
 - [ ] Base class in `io.spring.contract`: random port, SQLite in a temporary file per test class, helpers to register,
-      log in and get a token
-- [ ] Normalizer: format assertions first, then placeholders
+      log in and get a token. Global lists (`GET /articles` without filters, `GET /tags`, GraphQL `articles` without
+      filters and `tags`) in separate classes (REST and GraphQL), data created once in `@BeforeAll`, read-only tests
+- [ ] Golden file holds the status and the body (`{"status": 422, "body": {...}}`), so that a diff of the golden files
+      also shows status changes
+- [ ] Record mode: with the environment variable `CONTRACT_RECORD=true` a test writes the normalized response to its
+      golden file and fails; without it a missing golden file is a failure
+- [ ] Normalizer: format assertions first, then placeholders (`<token>`, `<timestamp>`, `<id>`, `<cursor>`); the
+      `timestamp` of the default Spring Boot error body (403, 404) has its own pattern (`+00:00`, not `Z`)
 - [ ] Arrays without a guaranteed order compared without order (sorted in the normalizer or a comparator without
       strict array order), since `STRICT` also checks array order: `GET /tags` (`select name from tags`, no
       `ORDER BY`) and `tagList`. Test data for article lists created so that the `created_at` order is unambiguous

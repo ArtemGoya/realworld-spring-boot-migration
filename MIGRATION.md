@@ -77,6 +77,11 @@ One line per decision with its reason; extended during the steps.
 - **Contract tests before the first version change, on the original stack.** The golden files record the API as it
   was, so every later API change shows up as a failing test and a diff of a golden file, not as a surprise for a
   client.
+- **A golden file holds the status and the normalized body.** A changed status (e.g. 401 → 403) then shows up in the
+  diff of the contract, not only in an assertion. Volatile values (token, dates, ids, cursors) are first checked
+  against their format and only then replaced with placeholders, so a changed date format still fails a test.
+- **Every contract test class runs on its own SQLite database file.** Results do not depend on the order of the
+  tests; the cost, about 20–30 s more for `clean test` (one Spring context per class), is accepted.
 - **OpenRewrite only for the mechanical part of single steps** (e.g. `javax` → `jakarta`), one recipe per commit and
   the result reviewed, run from an init script where possible so that `build.gradle` does not change. Not for the
   whole migration at once: every change has to stay reviewable and explainable.
@@ -112,6 +117,23 @@ Branch `migrate/<NN>-<name>`, started <YYYY-MM-DD>, closed <YYYY-MM-DD>, pull re
 - Where Claude's suggestions were wrong or incomplete: <...>
 - Time spent: <h>
 -->
+
+### Step 01: contract tests (on Java 11 + Boot 2.6.3)
+
+Branch `migrate/01-contract-tests`, started 2026-12-12.
+
+**Before the change**
+
+- Goal: capture the REST and GraphQL contract as tests in `io.spring.contract` that run with every
+  `./gradlew clean test`, before the first version change. No change in `src/main`; the only change in `build.gradle`
+  is the `jacoco` plugin. Tests before the step: 68.
+- Division of work: Claude writes the skeleton, the REST error and security tests and the GraphQL tests; the developer
+  writes the REST happy paths, and records and reviews every golden file.
+- Expected: about 55–65 new tests, two runs in a row with the same result, `git diff main -- src/main` empty.
+- Risks: `created_at` has millisecond precision, so articles created in the same millisecond have no defined order in
+  lists (test data is created a few milliseconds apart); the golden files record today's behaviour, bugs included
+  (bugs go to the backlog, not fixed here). Gradle 7.4 uses JaCoCo 0.8.7, which does not support Java 21 or 25: its
+  `toolVersion` has to be set in steps 06 and 09.
 
 ## Accepted API changes
 
