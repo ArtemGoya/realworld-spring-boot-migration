@@ -2,10 +2,10 @@
 
 [![CI](https://github.com/ArtemGoya/realworld-spring-boot-migration/actions/workflows/gradle.yml/badge.svg)](https://github.com/ArtemGoya/realworld-spring-boot-migration/actions/workflows/gradle.yml)
 
-> Fork of [gothinkster/spring-boot-realworld-example-app](https://github.com/gothinkster/spring-boot-realworld-example-app)
+> Based on [gothinkster/spring-boot-realworld-example-app](https://github.com/gothinkster/spring-boot-realworld-example-app)
 > by Aisensiy and contributors (MIT License). The original README is kept below.
 
-## About this fork
+## About this project
 
 This repository takes a complete Spring Boot API (REST + GraphQL, MyBatis, Spring Security with JWT, Flyway, SQLite)
 and migrates it step by step from **Java 11 + Spring Boot 2.6.3** to **Java 25 + Spring Boot 4.x**, the way the upgrade
@@ -92,7 +92,7 @@ Alternatively, you can run
 
 # Try it out with [Docker](https://www.docker.com/)
 
-> **Note (fork):** `bootBuildImage` does not work at the current step: the Spring Boot 2.6 plugin calls Docker API
+> **Note (this project):** `bootBuildImage` does not work at the current step: the Spring Boot 2.6 plugin calls Docker API
 > 1.24, which current Docker Engines reject. See [MIGRATION.md](MIGRATION.md).
 
 You'll need Docker installed.

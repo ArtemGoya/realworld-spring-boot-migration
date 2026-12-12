@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-Fork of [gothinkster/spring-boot-realworld-example-app](https://github.com/gothinkster/spring-boot-realworld-example-app), migrated step by step from **Java 11 + Spring Boot 2.6.3** to **Java 25 + Spring Boot 4.x**.
+Based on [gothinkster/spring-boot-realworld-example-app](https://github.com/gothinkster/spring-boot-realworld-example-app), migrated step by step from **Java 11 + Spring Boot 2.6.3** to **Java 25 + Spring Boot 4.x**.
 
 - Migration plan, step status and the checklists to run before and after every step: `MIGRATION-PLAN.md`
 - Migration log (what broke, why, how it was fixed) and modernization backlog: `MIGRATION.md`

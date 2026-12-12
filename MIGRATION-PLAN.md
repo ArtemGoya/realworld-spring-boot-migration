@@ -175,8 +175,8 @@ Starting point:
 
 Documentation:
 
-- [x] `README.md`: an "About this fork" section at the top (upstream link, goal, target stack, links to
-      `MIGRATION-PLAN.md` and `MIGRATION.md`); CI badge points to the fork; original credits and `LICENSE` kept
+- [x] `README.md`: an "About this project" section at the top (upstream link, goal, target stack, links to
+      `MIGRATION-PLAN.md` and `MIGRATION.md`); CI badge points to this repository; original credits and `LICENSE` kept
 
 ## Step 01: contract tests (on Java 11 + Boot 2.6.3)
 
@@ -327,7 +327,7 @@ the repository.
       that day; both counts and the libraries whose findings are gone go to the README
 - [ ] Accepted API changes listed with `git diff step-01-contract-tests -- src/test/resources/contract/` and checked
       against "Accepted API changes" in `MIGRATION.md`
-- [ ] `README.md` rewritten for the final state from the template, replacing the "About this fork" section:
+- [ ] `README.md` rewritten for the final state from the template, replacing the "About this project" section:
       before/after stack table, metrics against the step 00 runtime baseline, migration path with pull requests and
       releases, the most interesting `MIGRATION.md` entries, where Claude's suggestions were wrong or incomplete.
       "Modernization after the migration" left out until step 11
