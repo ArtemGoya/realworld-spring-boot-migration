@@ -65,6 +65,24 @@ are indicative.
   date recorded
 - Results of the full measurement: `migration/baseline/<step-id>/`
 
+## Key decisions
+
+One line per decision with its reason; extended during the steps.
+
+- **The JDK and Spring Boot are never bumped in the same step.** Every failure then has one cause, and the diff of a
+  step can be reviewed on its own.
+- **The order of the steps follows the requirements of the target versions.** Java 17 before Boot 3 (its minimum),
+  Boot 2.7 as a bridge (deprecations and `SecurityFilterChain` fixed on Boot 2), Boot 3.5 before 4.0 (the 4.0
+  migration guide starts from 3.5), Java 25 last, on a Boot version that supports it.
+- **Contract tests before the first version change, on the original stack.** The golden files record the API as it
+  was, so every later API change shows up as a failing test and a diff of a golden file, not as a surprise for a
+  client.
+- **OpenRewrite only for the mechanical part of single steps** (e.g. `javax` → `jakarta`), one recipe per commit and
+  the result reviewed, run from an init script where possible so that `build.gradle` does not change. Not for the
+  whole migration at once: every change has to stay reviewable and explainable.
+- **Runtime measured in proportion:** a quick check at every step to catch regressions, a full measurement only at the
+  start and the end (steps 00, 10, 11). Numbers from a laptop are indicative; there is no load test.
+
 ## Steps
 
 <!--
