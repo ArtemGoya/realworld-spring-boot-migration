@@ -35,6 +35,10 @@ public final class ContractNormalizer {
   static final Pattern UUID =
       Pattern.compile("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$");
 
+  /** A UUID inside a text, e.g. the comment id in a request path. */
+  static final Pattern UUID_IN_TEXT =
+      Pattern.compile("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
+
   /** GraphQL cursors: {@code DateTimeCursor}, milliseconds since the epoch. */
   static final Pattern CURSOR = Pattern.compile("^\\d+$");
 
@@ -83,6 +87,11 @@ public final class ContractNormalizer {
         return placeholder(value, ERROR_TIMESTAMP, "<timestamp>", path);
       case "id":
         return placeholder(value, UUID, "<id>", path);
+      case "path":
+        // the request path of the default Spring Boot error body; ids in it change per run
+        return value.isTextual()
+            ? TextNode.valueOf(UUID_IN_TEXT.matcher(value.textValue()).replaceAll("<id>"))
+            : null;
       case "cursor":
         return value.isObject()
             ? restCursor(value, path)

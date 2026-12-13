@@ -1,0 +1,8 @@
+{
+  "status" : 422,
+  "body" : {
+    "errors" : {
+      "email" : [ "email already exist" ]
+    }
+  }
+}

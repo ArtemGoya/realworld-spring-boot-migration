@@ -45,6 +45,14 @@ class ContractNormalizerTest {
   }
 
   @Test
+  void should_replace_ids_in_the_path_of_the_spring_boot_error_body() throws Exception {
+    JsonNode actual =
+        normalize("{\"path\": \"/articles/a-slug/comments/0b6e0c9a-6f0e-4e3a-9a3e-6c1b2f7a1d2e\"}");
+
+    assertEquals(json("{\"path\": \"/articles/a-slug/comments/<id>\"}"), actual);
+  }
+
+  @Test
   void should_fail_when_a_date_changes_its_format() {
     assertThrows(
         AssertionFailedError.class, () -> normalize("{\"createdAt\": \"2026-12-12T10:15:30Z\"}"));

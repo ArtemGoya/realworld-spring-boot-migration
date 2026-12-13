@@ -1,0 +1,8 @@
+{
+  "status" : 422,
+  "body" : {
+    "errors" : {
+      "body" : [ "can't be empty" ]
+    }
+  }
+}

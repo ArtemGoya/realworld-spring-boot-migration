@@ -1,0 +1,10 @@
+{
+  "status" : 422,
+  "body" : {
+    "errors" : {
+      "password" : [ "can't be empty" ],
+      "email" : [ "can't be empty" ],
+      "username" : [ "can't be empty" ]
+    }
+  }
+}

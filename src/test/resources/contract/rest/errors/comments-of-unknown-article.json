@@ -1,0 +1,9 @@
+{
+  "status" : 404,
+  "body" : {
+    "timestamp" : "<timestamp>",
+    "status" : 404,
+    "error" : "Not Found",
+    "path" : "/articles/unknown-article/comments"
+  }
+}
