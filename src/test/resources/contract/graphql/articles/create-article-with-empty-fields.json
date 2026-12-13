@@ -1,0 +1,17 @@
+{
+  "status" : 200,
+  "body" : {
+    "errors" : [ {
+      "message" : "createArticle.newArticleParam.title: can't be empty",
+      "locations" : [ ],
+      "path" : [ "createArticle" ],
+      "extensions" : {
+        "title" : [ "can't be empty" ],
+        "errorType" : "BAD_REQUEST"
+      }
+    } ],
+    "data" : {
+      "createArticle" : null
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "status" : 200,
+  "body" : {
+    "data" : {
+      "me" : {
+        "email" : "me-user@example.com",
+        "username" : "me-user",
+        "token" : "<token>",
+        "profile" : {
+          "username" : "me-user",
+          "bio" : "",
+          "image" : "https://static.productionready.io/images/smiley-cyrus.jpg",
+          "following" : false
+        }
+      }
+    }
+  }
+}

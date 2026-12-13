@@ -1,0 +1,16 @@
+{
+  "status" : 200,
+  "body" : {
+    "errors" : [ {
+      "message" : "io.spring.api.exception.NoAuthorizationException: null",
+      "locations" : [ ],
+      "path" : [ "updateArticle" ],
+      "extensions" : {
+        "errorType" : "INTERNAL"
+      }
+    } ],
+    "data" : {
+      "updateArticle" : null
+    }
+  }
+}

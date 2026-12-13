@@ -22,13 +22,13 @@ class GlobalListsContractTest extends ContractTestBase {
     createArticle(
         authorToken,
         createArticleBody("Global Article 1", "description", "body", asList("global-b")));
-    waitBeforeNextArticle();
+    waitForNextTimestamp();
     var favoritedSlug =
         createArticle(
             authorToken,
             createArticleBody(
                 "Global Article 2", "description", "body", asList("global-a", "global-c")));
-    waitBeforeNextArticle();
+    waitForNextTimestamp();
     createArticle(
         readerToken,
         createArticleBody("Global Article 3", "description", "body", asList("global-a")));

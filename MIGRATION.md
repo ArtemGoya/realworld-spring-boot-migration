@@ -165,3 +165,10 @@ Ideas collected during the migration steps, done on separate branches after step
   order of its articles depends on the database, while the RealWorld spec returns the most recent articles first
   (`order by A.created_at desc`, as in `queryArticles`). An API change (golden files, "Accepted API changes").
   Found in step 01.
+- Fix `Comment.article` in GraphQL: `CommentDatafetcher` puts a `HashMap` into the `localContext` of
+  `CommentPayload.comment`, while `ArticleDatafetcher.getCommentArticle` reads a `CommentData` from it, so asking for
+  `comment { article { ... } }` fails with `ClassCastException` (`errorType: INTERNAL`, `comment: null`). A bug fix
+  that changes the GraphQL API. Found in step 01 by the contract tests; the contract does not ask for that field.
+- Use one point of view in `Profile.feed` (GraphQL): `ArticleDatafetcher.userFeed` passes the profile owner as the
+  current user, so `favorited` is computed for the owner, while `author.following` is resolved for the viewer. An API
+  change (golden files, "Accepted API changes"). Found in step 01.

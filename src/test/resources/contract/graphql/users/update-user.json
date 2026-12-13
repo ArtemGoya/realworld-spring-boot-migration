@@ -1,0 +1,20 @@
+{
+  "status" : 200,
+  "body" : {
+    "data" : {
+      "updateUser" : {
+        "user" : {
+          "email" : "updated-user@example.com",
+          "username" : "updated-user",
+          "token" : "<token>",
+          "profile" : {
+            "username" : "updated-user",
+            "bio" : "updated",
+            "image" : "https://example.com/updated-user.jpg",
+            "following" : false
+          }
+        }
+      }
+    }
+  }
+}

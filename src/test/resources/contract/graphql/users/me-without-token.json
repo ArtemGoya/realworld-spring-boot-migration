@@ -1,0 +1,16 @@
+{
+  "status" : 200,
+  "body" : {
+    "errors" : [ {
+      "message" : "com.netflix.graphql.dgs.exceptions.DgsInvalidInputArgumentException: Required header 'Authorization' was not provided",
+      "locations" : [ ],
+      "path" : [ "me" ],
+      "extensions" : {
+        "errorType" : "INTERNAL"
+      }
+    } ],
+    "data" : {
+      "me" : null
+    }
+  }
+}

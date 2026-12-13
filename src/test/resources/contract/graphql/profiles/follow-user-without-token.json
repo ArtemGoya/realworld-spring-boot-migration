@@ -1,0 +1,16 @@
+{
+  "status" : 200,
+  "body" : {
+    "errors" : [ {
+      "message" : "io.spring.graphql.exception.AuthenticationException: null",
+      "locations" : [ ],
+      "path" : [ "followUser" ],
+      "extensions" : {
+        "errorType" : "INTERNAL"
+      }
+    } ],
+    "data" : {
+      "followUser" : null
+    }
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "status" : 200,
+  "body" : {
+    "data" : {
+      "article" : {
+        "slug" : "article-with-comments",
+        "title" : "Article With Comments",
+        "description" : "description",
+        "body" : "body",
+        "tagList" : [ "tag-a", "tag-b" ],
+        "createdAt" : "<timestamp>",
+        "updatedAt" : "<timestamp>",
+        "favorited" : false,
+        "favoritesCount" : 0,
+        "author" : {
+          "username" : "article-author",
+          "bio" : "",
+          "image" : "https://static.productionready.io/images/smiley-cyrus.jpg",
+          "following" : false
+        },
+        "comments" : {
+          "edges" : [ {
+            "cursor" : "<cursor>",
+            "node" : {
+              "id" : "<id>",
+              "body" : "Second comment body",
+              "createdAt" : "<timestamp>",
+              "updatedAt" : "<timestamp>",
+              "author" : {
+                "username" : "article-author",
+                "bio" : "",
+                "image" : "https://static.productionready.io/images/smiley-cyrus.jpg",
+                "following" : false
+              }
+            }
+          }, {
+            "cursor" : "<cursor>",
+            "node" : {
+              "id" : "<id>",
+              "body" : "First comment body",
+              "createdAt" : "<timestamp>",
+              "updatedAt" : "<timestamp>",
+              "author" : {
+                "username" : "article-commenter",
+                "bio" : "",
+                "image" : "https://static.productionready.io/images/smiley-cyrus.jpg",
+                "following" : false
+              }
+            }
+          } ],
+          "pageInfo" : {
+            "startCursor" : "<cursor>",
+            "endCursor" : "<cursor>",
+            "hasNextPage" : false,
+            "hasPreviousPage" : false
+          }
+        }
+      }
+    }
+  }
+}

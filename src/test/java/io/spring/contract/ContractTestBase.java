@@ -158,11 +158,11 @@ public abstract class ContractTestBase {
   }
 
   /**
-   * Test setup: waits so that the next article gets a later {@code created_at}. Article lists are
-   * ordered by {@code created_at}, stored with millisecond precision; {@code
+   * Test setup: waits so that the next article or comment gets a later {@code created_at}. Lists
+   * are ordered by {@code created_at}, stored with millisecond precision; {@code
    * System.currentTimeMillis()} can be as coarse as about 15 ms on Windows, so 1 ms is not enough.
    */
-  protected static void waitBeforeNextArticle() throws InterruptedException {
+  protected static void waitForNextTimestamp() throws InterruptedException {
     Thread.sleep(20);
   }
 
@@ -194,6 +194,15 @@ public abstract class ContractTestBase {
         .statusCode(201)
         .extract()
         .path("comment.id");
+  }
+
+  /** GraphQL variables from pairs of name and value, e.g. {@code variables("slug", slug)}. */
+  protected static Map<String, Object> variables(Object... namesAndValues) {
+    Map<String, Object> variables = new HashMap<>();
+    for (int i = 0; i < namesAndValues.length; i += 2) {
+      variables.put((String) namesAndValues[i], namesAndValues[i + 1]);
+    }
+    return variables;
   }
 
   /** Sends a GraphQL operation to {@code POST /graphql}; {@code token} may be {@code null}. */

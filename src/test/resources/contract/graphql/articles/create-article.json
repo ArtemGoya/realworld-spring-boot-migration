@@ -1,0 +1,26 @@
+{
+  "status" : 200,
+  "body" : {
+    "data" : {
+      "createArticle" : {
+        "article" : {
+          "slug" : "create-article",
+          "title" : "Create Article",
+          "description" : "description",
+          "body" : "body",
+          "tagList" : [ "tag-a", "tag-b" ],
+          "createdAt" : "<timestamp>",
+          "updatedAt" : "<timestamp>",
+          "favorited" : false,
+          "favoritesCount" : 0,
+          "author" : {
+            "username" : "create-article",
+            "bio" : "",
+            "image" : "https://static.productionready.io/images/smiley-cyrus.jpg",
+            "following" : false
+          }
+        }
+      }
+    }
+  }
+}

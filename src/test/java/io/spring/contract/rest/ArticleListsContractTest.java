@@ -40,7 +40,7 @@ class ArticleListsContractTest extends ContractTestBase {
     createArticle(
         token,
         createArticleBody("List By Author 1", "description", "body", asList("tag-1", "tag-2")));
-    waitBeforeNextArticle();
+    waitForNextTimestamp();
     createArticle(
         token,
         createArticleBody("List By Author 2", "description", "body", asList("tag-1", "tag-2")));
@@ -89,7 +89,7 @@ class ArticleListsContractTest extends ContractTestBase {
     for (int i = 1; i <= 3; i++) {
       createArticle(
           token, createArticleBody("List Paged " + i, "description", "body", asList("tag-1")));
-      waitBeforeNextArticle();
+      waitForNextTimestamp();
     }
     var response =
         request(token)

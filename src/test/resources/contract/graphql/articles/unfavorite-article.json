@@ -1,0 +1,26 @@
+{
+  "status" : 200,
+  "body" : {
+    "data" : {
+      "unfavoriteArticle" : {
+        "article" : {
+          "slug" : "unfavorite-article",
+          "title" : "Unfavorite Article",
+          "description" : "description",
+          "body" : "body",
+          "tagList" : [ "tag-1" ],
+          "createdAt" : "<timestamp>",
+          "updatedAt" : "<timestamp>",
+          "favorited" : false,
+          "favoritesCount" : 0,
+          "author" : {
+            "username" : "unfavorite-article",
+            "bio" : "",
+            "image" : "https://static.productionready.io/images/smiley-cyrus.jpg",
+            "following" : false
+          }
+        }
+      }
+    }
+  }
+}
