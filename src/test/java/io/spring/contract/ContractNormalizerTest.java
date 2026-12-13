@@ -54,6 +54,41 @@ class ContractNormalizerTest {
   }
 
   @Test
+  void should_keep_the_shape_of_the_rest_cursor() throws Exception {
+    JsonNode actual = normalize("{\"cursor\": {\"data\": \"2026-12-12T10:15:30.123Z\"}}");
+
+    assertEquals(json("{\"cursor\": {\"data\": \"<timestamp>\"}}"), actual);
+    assertThrows(
+        AssertionFailedError.class, () -> normalize("{\"cursor\": {\"data\": \"1765534530123\"}}"));
+    assertThrows(
+        AssertionFailedError.class,
+        () -> normalize("{\"cursor\": {\"data\": \"2026-12-12T10:15:30.123Z\", \"x\": 1}}"));
+  }
+
+  @Test
+  void should_normalize_and_sort_rest_comments_but_walk_graphql_comments() throws Exception {
+    JsonNode rest =
+        normalize(
+            "{\"comments\": [{\"id\": \"0b6e0c9a-6f0e-4e3a-9a3e-6c1b2f7a1d2e\", \"body\": \"b\"},"
+                + " {\"id\": \"1c7f1d0b-7a1f-4f4b-8b4f-7d2c3a8b2e3f\", \"body\": \"a\"}]}");
+    JsonNode graphql =
+        normalize(
+            "{\"comments\": {\"edges\": [{\"cursor\": \"2\", \"node\": {\"body\": \"b\"}},"
+                + " {\"cursor\": \"1\", \"node\": {\"body\": \"a\"}}]}}");
+
+    assertEquals(
+        json(
+            "{\"comments\": [{\"id\": \"<id>\", \"body\": \"a\"},"
+                + " {\"id\": \"<id>\", \"body\": \"b\"}]}"),
+        rest);
+    assertEquals(
+        json(
+            "{\"comments\": {\"edges\": [{\"cursor\": \"<cursor>\", \"node\": {\"body\": \"b\"}},"
+                + " {\"cursor\": \"<cursor>\", \"node\": {\"body\": \"a\"}}]}}"),
+        graphql);
+  }
+
+  @Test
   void should_sort_tags_but_keep_the_order_of_other_arrays() throws Exception {
     JsonNode actual =
         normalize("{\"tags\": [\"b\", \"a\"], \"tagList\": [\"d\", \"c\"], \"x\": [2, 1]}");

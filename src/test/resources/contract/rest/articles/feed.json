@@ -1,0 +1,27 @@
+{
+  "status" : 200,
+  "body" : {
+    "articles" : [ {
+      "id" : "<id>",
+      "slug" : "followed-user",
+      "title" : "Followed User",
+      "description" : "description",
+      "body" : "body",
+      "favorited" : false,
+      "favoritesCount" : 0,
+      "createdAt" : "<timestamp>",
+      "updatedAt" : "<timestamp>",
+      "tagList" : [ "tag-1", "tag-2" ],
+      "cursor" : {
+        "data" : "<timestamp>"
+      },
+      "author" : {
+        "username" : "followed-user",
+        "bio" : "",
+        "image" : "https://static.productionready.io/images/smiley-cyrus.jpg",
+        "following" : true
+      }
+    } ],
+    "articlesCount" : 1
+  }
+}

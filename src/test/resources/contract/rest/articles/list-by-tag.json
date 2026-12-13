@@ -1,0 +1,27 @@
+{
+  "status" : 200,
+  "body" : {
+    "articles" : [ {
+      "id" : "<id>",
+      "slug" : "list-by-tag-1",
+      "title" : "List By Tag 1",
+      "description" : "description",
+      "body" : "body",
+      "favorited" : false,
+      "favoritesCount" : 0,
+      "createdAt" : "<timestamp>",
+      "updatedAt" : "<timestamp>",
+      "tagList" : [ "by-tag", "tag-1" ],
+      "cursor" : {
+        "data" : "<timestamp>"
+      },
+      "author" : {
+        "username" : "list-by-tag",
+        "bio" : "",
+        "image" : "https://static.productionready.io/images/smiley-cyrus.jpg",
+        "following" : false
+      }
+    } ],
+    "articlesCount" : 1
+  }
+}

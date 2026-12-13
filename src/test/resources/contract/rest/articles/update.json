@@ -1,0 +1,26 @@
+{
+  "status" : 200,
+  "body" : {
+    "article" : {
+      "id" : "<id>",
+      "slug" : "updated-article",
+      "title" : "Updated Article",
+      "description" : "updated",
+      "body" : "updated",
+      "favorited" : false,
+      "favoritesCount" : 0,
+      "createdAt" : "<timestamp>",
+      "updatedAt" : "<timestamp>",
+      "tagList" : [ "tag-1", "tag-2" ],
+      "cursor" : {
+        "data" : "<timestamp>"
+      },
+      "author" : {
+        "username" : "update-article",
+        "bio" : "",
+        "image" : "https://static.productionready.io/images/smiley-cyrus.jpg",
+        "following" : false
+      }
+    }
+  }
+}

@@ -194,7 +194,11 @@ before the first version change (see Baseline → API contract).
       `timestamp` of the default Spring Boot error body (403, 404) has its own pattern (`+00:00`, not `Z`)
 - [ ] Arrays without a guaranteed order compared without order (sorted in the normalizer or a comparator without
       strict array order), since `STRICT` also checks array order: `GET /tags` (`select name from tags`, no
-      `ORDER BY`) and `tagList`. Test data for article lists created so that the `created_at` order is unambiguous
+      `ORDER BY`), `tagList` and `GET /articles/{slug}/comments` (`CommentReadService.findByArticleId`, no
+      `ORDER BY`; the GraphQL comments are ordered by `created_at`). `GET /articles/feed`
+      (`ArticleReadService.findArticlesOfAuthors`) has no `ORDER BY` either: its test has exactly one article of a
+      followed author (and one of an author who is not followed), so the order does not matter. Test data for
+      article lists created so that the `created_at` order is unambiguous
 - [ ] REST: happy paths of all 19 endpoints and the list parameters, one commit
 - [ ] REST: errors and security (401, 403, 404, 422, trailing slash), one commit
 - [ ] GraphQL: queries, mutations and errors over `POST /graphql`, one commit

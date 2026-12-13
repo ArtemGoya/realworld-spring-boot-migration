@@ -1,0 +1,12 @@
+{
+  "status" : 200,
+  "body" : {
+    "user" : {
+      "email" : "login-user@example.com",
+      "username" : "login-user",
+      "bio" : "",
+      "image" : "https://static.productionready.io/images/smiley-cyrus.jpg",
+      "token" : "<token>"
+    }
+  }
+}

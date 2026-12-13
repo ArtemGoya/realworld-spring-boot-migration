@@ -1,10 +1,8 @@
 package io.spring.contract.graphql;
 
-import io.restassured.response.Response;
 import io.spring.contract.ContractTestBase;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 class UserMutationContractTest extends ContractTestBase {
@@ -22,12 +20,12 @@ class UserMutationContractTest extends ContractTestBase {
 
   @Test
   void create_user() {
-    Map<String, Object> input = new HashMap<>();
+    var input = new HashMap<String, Object>();
     input.put("email", email("create-user"));
     input.put("username", "create-user");
     input.put("password", PASSWORD);
 
-    Response response = graphql(CREATE_USER, Collections.singletonMap("input", input), null);
+    var response = graphql(CREATE_USER, Collections.singletonMap("input", input), null);
 
     assertContract("graphql/users/create-user", response);
   }

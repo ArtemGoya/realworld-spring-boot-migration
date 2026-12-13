@@ -84,11 +84,22 @@ public final class ContractNormalizer {
       case "id":
         return placeholder(value, UUID, "<id>", path);
       case "cursor":
+        return value.isObject()
+            ? restCursor(value, path)
+            : placeholder(value, CURSOR, "<cursor>", path);
       case "startCursor":
       case "endCursor":
         return placeholder(value, CURSOR, "<cursor>", path);
       case "tags":
       case "tagList":
+        return sorted(value, path);
+      case "comments":
+        // REST: an array without ORDER BY (CommentReadService.findByArticleId); its items are
+        // normalized first, then sorted. GraphQL: a CommentsConnection object, walked as usual.
+        if (!value.isArray()) {
+          return null;
+        }
+        normalize(value, path);
         return sorted(value, path);
       default:
         return null;
@@ -104,8 +115,23 @@ public final class ContractNormalizer {
   }
 
   /**
-   * {@code tags} and {@code tagList} have no {@code ORDER BY} in SQL: their order is not part of
-   * the contract.
+   * {@code cursor} in REST: {@code ArticleData} and {@code CommentData} implement {@code Node} for
+   * GraphQL paging, and Jackson serializes their {@code getCursor()} as {@code {"data":
+   * <updatedAt>}}. The shape is kept, so that a change of it shows up in the golden files.
+   */
+  private static JsonNode restCursor(JsonNode value, String path) {
+    if (value.size() != 1 || !value.has("data")) {
+      fail(path + " = " + value + " is not {\"data\": <timestamp>}");
+    }
+    ObjectNode result = ((ObjectNode) value).deepCopy();
+    result.set(
+        "data", placeholder(value.get("data"), API_TIMESTAMP, "<timestamp>", path + ".data"));
+    return result;
+  }
+
+  /**
+   * {@code tags}, {@code tagList} and the REST {@code comments} have no {@code ORDER BY} in SQL:
+   * their order is not part of the contract.
    */
   private static JsonNode sorted(JsonNode value, String path) {
     if (!value.isArray()) {

@@ -1,6 +1,8 @@
 package io.spring.contract;
 
 import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.greaterThan;
+import static org.hamcrest.Matchers.is;
 
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
@@ -10,6 +12,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.web.server.LocalServerPort;
@@ -52,13 +55,54 @@ public abstract class ContractTestBase {
     return request().header("Authorization", "Token " + token);
   }
 
-  /** Request body of {@code POST /users}; the email is {@code <username>@example.com}. */
-  protected static Map<String, Object> registration(String username) {
+  protected static Map<String, Object> registrationBody(String username) {
     Map<String, Object> user = new HashMap<>();
     user.put("email", email(username));
     user.put("username", username);
     user.put("password", PASSWORD);
     return Collections.singletonMap("user", user);
+  }
+
+  protected static Map<String, Object> loginBody(String username) {
+    Map<String, Object> user = new HashMap<>();
+    user.put("email", email(username));
+    user.put("password", PASSWORD);
+    return Collections.singletonMap("user", user);
+  }
+
+  protected static Map<String, Object> updateUserBody(
+      String email, String username, String bio, String image) {
+    Map<String, Object> user = new HashMap<>();
+    user.put("email", email);
+    user.put("username", username);
+    user.put("bio", bio);
+    user.put("image", image);
+    return Collections.singletonMap("user", user);
+  }
+
+  protected static Map<String, Object> createArticleBody(
+      String title, String description, String body, List<String> tagList) {
+    Map<String, Object> article = new HashMap<>();
+    article.put("title", title);
+    article.put("description", description);
+    article.put("body", body);
+    article.put("tagList", tagList);
+    return Collections.singletonMap("article", article);
+  }
+
+  protected static Map<String, Object> updateArticleBody(
+      String title, String description, String body) {
+    Map<String, Object> article = new HashMap<>();
+    article.put("title", title);
+    article.put("description", description);
+    article.put("body", body);
+    return Collections.singletonMap("article", article);
+  }
+
+  protected static Map<String, Object> createCommentBody(String body) {
+    Map<String, Object> comment = new HashMap<>();
+    comment.put("body", body);
+    return Collections.singletonMap("comment", comment);
   }
 
   protected static String email(String username) {
@@ -68,7 +112,7 @@ public abstract class ContractTestBase {
   /** Registers a user and returns their token. */
   protected String register(String username) {
     return request()
-        .body(registration(username))
+        .body(registrationBody(username))
         .post("/users")
         .then()
         .statusCode(201)
@@ -78,16 +122,78 @@ public abstract class ContractTestBase {
 
   /** Logs in a user registered with {@link #register} and returns a new token. */
   protected String login(String username) {
-    Map<String, Object> user = new HashMap<>();
-    user.put("email", email(username));
-    user.put("password", PASSWORD);
     return request()
-        .body(Collections.singletonMap("user", user))
+        .body(loginBody(username))
         .post("/users/login")
         .then()
         .statusCode(200)
         .extract()
         .path("user.token");
+  }
+
+  /**
+   * Test setup: the user of {@code token} follows {@code username}. Fails unless the status is 200;
+   * when the follow request itself is under test, send it directly instead.
+   */
+  protected void followUser(String token, String username) {
+    request(token)
+        .pathParam("username", username)
+        .post("/profiles/{username}/follow")
+        .then()
+        .statusCode(200);
+  }
+
+  /**
+   * Test setup: the user of {@code token} creates an article and gets its slug. Fails unless the
+   * status is 200 (not 201, unlike {@code POST /users} and comments).
+   */
+  protected String createArticle(String token, Map<String, Object> body) {
+    return request(token)
+        .body(body)
+        .post("/articles")
+        .then()
+        .statusCode(200)
+        .extract()
+        .path("article.slug");
+  }
+
+  /**
+   * Test setup: waits so that the next article gets a later {@code created_at}. Article lists are
+   * ordered by {@code created_at}, stored with millisecond precision; {@code
+   * System.currentTimeMillis()} can be as coarse as about 15 ms on Windows, so 1 ms is not enough.
+   */
+  protected static void waitBeforeNextArticle() throws InterruptedException {
+    Thread.sleep(20);
+  }
+
+  /**
+   * Test setup: the user of {@code token} favorites the article {@code slug}. Checks the status and
+   * that the article is favorited, since the endpoint returns 200 whenever the article exists; when
+   * the favorite request itself is under test, send it directly instead.
+   */
+  protected void favoriteArticle(String token, String slug) {
+    request(token)
+        .pathParam("slug", slug)
+        .post("/articles/{slug}/favorite")
+        .then()
+        .statusCode(200)
+        .body("article.favorited", is(true))
+        .body("article.favoritesCount", greaterThan(0));
+  }
+
+  /**
+   * Test setup: the user of {@code token} comments on the article {@code slug} and gets the id of
+   * the comment. Fails unless the status is 201.
+   */
+  protected String createComment(String token, String slug, Map<String, Object> body) {
+    return request(token)
+        .pathParam("slug", slug)
+        .body(body)
+        .post("/articles/{slug}/comments")
+        .then()
+        .statusCode(201)
+        .extract()
+        .path("comment.id");
   }
 
   /** Sends a GraphQL operation to {@code POST /graphql}; {@code token} may be {@code null}. */

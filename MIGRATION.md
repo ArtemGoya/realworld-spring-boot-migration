@@ -157,3 +157,11 @@ Ideas collected during the migration steps, done on separate branches after step
   `UserDetailsServiceAutoConfiguration` creates an in-memory user that the JWT authentication does not use.
 - Type the map in `GraphQLCustomizeExceptionHandler.errorsToMap` (`Map<String, List<String>>`) instead of the raw `List`
   cast (compiler `[unchecked]` warning).
+- Stop leaking the GraphQL cursor into REST: `ArticleData` and `CommentData` implement `Node` for GraphQL paging, and
+  Jackson serializes `getCursor()` as an extra field `"cursor": {"data": "<updatedAt>"}` in every REST article and
+  comment. `@JsonIgnore` on `getCursor()` removes it; it is an API change (golden files, "Accepted API changes").
+  Found in step 01 by the contract tests.
+- Order the REST feed: `GET /articles/feed` (`ArticleReadService.findArticlesOfAuthors`) has no `ORDER BY`, so the
+  order of its articles depends on the database, while the RealWorld spec returns the most recent articles first
+  (`order by A.created_at desc`, as in `queryArticles`). An API change (golden files, "Accepted API changes").
+  Found in step 01.

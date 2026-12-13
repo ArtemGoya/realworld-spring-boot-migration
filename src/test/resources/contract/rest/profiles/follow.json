@@ -1,0 +1,11 @@
+{
+  "status" : 200,
+  "body" : {
+    "profile" : {
+      "username" : "another-follow-user",
+      "bio" : "",
+      "image" : "https://static.productionready.io/images/smiley-cyrus.jpg",
+      "following" : true
+    }
+  }
+}
