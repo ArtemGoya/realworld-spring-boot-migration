@@ -31,89 +31,33 @@ Status values: `todo`, `in progress`, `done`.
 
 ## Baseline
 
-The baseline has two parts: the API contract, guarded by automated contract tests from step 01 on, and the runtime
-baseline, measured from step 00 on.
+Two parts: the API contract, guarded by contract tests from step 01 on, and the runtime baseline, measured from
+step 00 on.
 
 ### API contract: contract tests (from step 01)
 
-Tests in `io.spring.contract` start the whole application (`@SpringBootTest(webEnvironment = RANDOM_PORT)`), call it
-over real HTTP with rest-assured and compare every response with a golden file in `src/test/resources/contract/rest/`
-or `src/test/resources/contract/graphql/` (JSONAssert, `STRICT` mode: field order does not matter, missing and extra
-fields do, and so does the order of array elements). They run with every `./gradlew clean test`, locally and in CI, so the contract is checked on every commit.
-
-**Fresh data in every test class:** each test class gets its own SQLite database in a temporary file
-(`spring.datasource.url` set with `@DynamicPropertySource`), and each test creates its own data with unique names.
-Not `jdbc:sqlite::memory:` from the `test` profile: every connection to `:memory:` is a separate, empty database,
-so requests served from the connection pool would not see the tables created by Flyway.
-
-**Format first, then normalize:** the token is a JWT with three segments, `createdAt` / `updatedAt` are ISO-8601 with
-milliseconds and `Z`, generated ids are not empty. Only after these assertions are the values replaced with fixed
-placeholders (`"<token>"`, `"<timestamp>"`, `"<id>"`). The date format is exactly what Jackson 3 can change, so it is
-asserted, not only masked.
+Tests in `io.spring.contract` start the whole application on a random port, call every REST endpoint and GraphQL
+operation over HTTP and compare status and body with golden files in `src/test/resources/contract/` (JSONAssert
+`STRICT`). They run with every `./gradlew clean test`, locally and in CI.
 
 **Golden files are written once**, in step 01, on Java 11 + Spring Boot 2.6.3. A golden file changed in a later step
-is an API change: it is recorded in `MIGRATION.md` (what changed, why, link to the release notes) and approved
-explicitly before the step is closed. In step 10,
-`git diff step-01-contract-tests -- src/test/resources/contract/` lists every accepted difference for the final README.
-
-**REST coverage** (all 19 endpoints):
-
-- Happy paths: `POST /users`, `POST /users/login`, `GET` / `PUT /user`, `GET /profiles/{username}`,
-  `POST` / `DELETE /profiles/{username}/follow`, `POST` / `GET /articles`, `GET /articles/feed`,
-  `GET` / `PUT` / `DELETE /articles/{slug}`, `POST` / `DELETE /articles/{slug}/favorite`,
-  `GET` / `POST /articles/{slug}/comments`, `DELETE /articles/{slug}/comments/{id}`, `GET /tags`
-- List parameters of `GET /articles`: `tag`, `author`, `favorited`, `offset` / `limit`
-- Errors, status and body: 401 without a token (`GET /articles/feed`, `GET /user`, `POST /articles`); 403 when
-  updating someone else's article and deleting someone else's comment; 404 for an unknown slug; 422 for validation
-  errors (shape written by `ErrorResourceSerializer`), a duplicated username and a duplicated article title
-- `GET /articles/` with a trailing slash: today's behaviour recorded (it changes in Spring Boot 3.0)
-
-**GraphQL coverage** (`POST /graphql` over HTTP, not `DgsQueryExecutor`, whose API changes between DGS 4 and 11):
-
-- Every query of `type Query` (`article`, `articles` with filters and cursor paging, `feed`, `profile`, ...)
-- All 12 mutations: `createUser`, `login`, `updateUser`, `followUser` / `unfollowUser`, `createArticle` /
-  `updateArticle` / `deleteArticle`, `favoriteArticle` / `unfavoriteArticle`, `addComment` / `deleteComment`
-- Errors: a mutation that needs a token sent without one (shape of `errors` / `extensions` from
-  `GraphQLCustomizeExceptionHandler`) and a validation error in `createUser`
+is an API change: recorded in "Accepted API changes" in `MIGRATION.md` and approved explicitly before the step is
+closed. In step 10, `git diff step-01-contract-tests -- src/test/resources/contract/` lists every accepted change.
 
 ### Runtime baseline (from step 00)
 
-Two levels, so that measuring stays cheap: a quick check at the close of every step, which catches regressions, and a
-full measurement only three times, for the before/after numbers in the README. Accepted differences are listed in
-`MIGRATION.md`.
+The method is written down once, in "Measuring method" in `MIGRATION.md`; differences that are accepted are listed
+there as well.
 
-**Quick check, at the close of every step** (a few minutes; recorded in the step's entry in `MIGRATION.md` and
-compared with the previous step):
+**Quick check, at the close of every step**, compared with the previous step:
 
-- Number of tests (passed / skipped); line coverage from the JaCoCo report (from step 01)
-- One start of the boot jar on a fresh database: startup log checked for errors and new warnings, Flyway output and
-  the security filter chain
-- Size of the boot jar; size of the container image once `bootBuildImage` works
+- Tests (passed / skipped); line and instruction coverage from the JaCoCo report (from step 01)
+- One start of the boot jar on a fresh database: no errors or new warnings in the log, Flyway applies the migrations
+- Size of the boot jar; size of the container image once `bootBuildImage` works (N/A while the cause recorded in
+  `MIGRATION.md` holds)
 
-**Full measurement, in steps 00, 10 and 11 only** (recorded into `migration/baseline/<step-id>/`; step 10 measures the
-final state of the migration, after step 09):
-
-- Startup log of the first start on a fresh database
-- Startup time: one warm-up start, then the median of 3 starts; both numbers from the log line
-  "Started RealWorldApplication in X seconds (JVM running for Y)" (Boot 3+: "process running for Y")
-- Memory after startup: `jcmd <pid> GC.run`, then `jcmd <pid> GC.heap_info` (live heap); working set of the
-  process; JVM flags (`jcmd <pid> VM.flags`). Default JVM settings, no `-Xmx`
-- Time of `./gradlew clean test`: one warm-up run, then the median of 3
-- Size of the boot jar; size of the container image (N/A in step 00), with the builder noted: most of the image
-  difference comes from the Paketo builder and its base image, not from the application
-- Known vulnerabilities in the dependencies: `trivy rootfs` on the boot jar (Trivy reads JAR files in
-  `rootfs` mode, not in `fs` mode), number of Critical and High findings, with the Trivy version and the date of its
-  database
-
-**Always measured the same way:** same machine and conditions, the step's JDK, `./gradlew clean bootJar`, `dev.db`
-deleted before every start, the application started from the boot jar in `build/libs/` (not the `-plain` jar, not
-`bootRun`). The method is written down in `MIGRATION.md` in step 00 and not changed afterwards. The numbers come from
-a laptop and are indicative; no load test.
-
-- **Packaging:** `./gradlew bootBuildImage` builds an image and the container starts. N/A in step 00: the Spring Boot
-  2.6 plugin calls the Docker API 1.24, which the local Docker Engine rejects (its minimum API
-  version is recorded in `MIGRATION.md`). The cause is recorded
-  in `MIGRATION.md`; the check is required again from the first step in which the image builds.
+**Full measurement, in steps 00, 10 and 11 only** (into `migration/baseline/<step-id>/`): startup time, memory after
+startup, time of `./gradlew clean test`, jar and image size, known vulnerabilities (Trivy, Critical and High).
 
 ## Before every step
 
@@ -128,94 +72,43 @@ a laptop and are indicative; no load test.
 
 ## After every step
 
-- [ ] `./gradlew clean test spotlessCheck` passes on the step's JDK, locally and in CI (same command, same JDK
-      distribution)
-- [ ] Test count equal to or higher than after the previous step; no new skipped, disabled or deleted tests; no new compiler warnings, or each one explained
-- [ ] Application starts without errors or new warnings in the startup log
-- [ ] Contract tests pass without changes to the golden files from step 02 on (`git diff main -- src/test/resources/contract/` is empty);
-      every changed golden file is recorded in `MIGRATION.md` and approved explicitly
-- [ ] Quick runtime check done (see Baseline → Runtime baseline), recorded in the `MIGRATION.md` entry and compared
-      with the previous step (coverage: from step 01); every new difference fixed, or accepted and explained
-- [ ] Flyway creates the tables on a clean database (`dev.db` deleted before the start)
+- [ ] `./gradlew clean test spotlessCheck` passes on the step's JDK, locally and in CI
+- [ ] Test count not lower than after the previous step; no new skipped, disabled or deleted tests; no new compiler
+      warnings, or each one explained
+- [ ] Contract tests pass without golden file changes (`git diff main -- src/test/resources/contract/` is empty), or
+      every change is recorded in `MIGRATION.md` and approved explicitly
+- [ ] Quick runtime check done and compared with the previous step; every difference fixed, or accepted and explained
 - [ ] `./gradlew bootBuildImage` works and the container starts (N/A until the step recorded in `MIGRATION.md`)
 - [ ] `spring-boot-properties-migrator`, if added for the step, reports nothing and is removed
 - [ ] Whole diff reviewed, first by me, then with Claude; nothing unrelated to the step
-- [ ] `MIGRATION.md` entry completed: what broke, root cause, fix, time spent, open debts, and where Claude's
-      suggestions were wrong or incomplete
+- [ ] `MIGRATION.md` entry completed: problems (symptom, root cause, fix), debts, where Claude was wrong, time spent
 - [ ] `README.md` reflects the current state (required JDK, Spring Boot version, step)
 - [ ] Pull request merged into `main` with a merge commit; tag and GitHub Release created
 
 ## Step 00: preparation and runtime baseline
 
-Repository and CI, in this order (a required status check can be selected only after it has run once):
+Details and results: "Starting point (step 00)" in `MIGRATION.md`.
 
-- [x] CI runs on push and pull requests in this repository (GitHub Actions are disabled by default in forks).
-      `.github/workflows/gradle.yml` updated to current action versions (`actions/checkout`, `actions/setup-java` with
-      `cache: gradle`); the `@v2` actions, especially `actions/cache@v2`, no longer work on GitHub. CI runs
-      `./gradlew clean test spotlessCheck` (today it runs only `clean test`)
-- [x] The same JDK distribution locally and in CI: Eclipse Temurin (`distribution: temurin`, today `zulu`), so that
-      test results and metrics do not depend on the vendor
-- [x] `./gradlew clean test spotlessCheck` passes on JDK 11, locally and in CI
-- [x] `main` protected: changes only through pull requests, the CI check must pass before merging
-- [x] `.github/pull_request_template.md` committed (short "After every step" checklist)
-
-Starting point:
-
-- [x] Red tests and format violations on the starting point fixed or explicitly documented. Known: `spotlessCheck`
-      fails on `DefaultJwtServiceTest` (line too long since upstream commit `9d96868`, "chore: upgrade jjwt
-      dependency"); fixed with `spotlessApply` in a separate commit with no other change
-- [x] Gradle deprecation warnings listed with `./gradlew clean test spotlessCheck --warning-mode all` in `MIGRATION.md`; they
-      become errors in Gradle 8 (step 06)
-- [x] Compiler deprecation warnings listed in `MIGRATION.md`
-- [x] Dependency tree saved to `migration/dependencies-step-00.txt`
-- [x] Full runtime measurement recorded into `migration/baseline/step-00/` and committed (see Baseline → Runtime
-      baseline); the API contract is captured in step 01
-- [x] `MIGRATION.md` filled in: starting point, measuring method of the runtime baseline, `bootBuildImage` N/A with
-      its cause, initial "Modernization backlog"
-
-Documentation:
-
-- [x] `README.md`: an "About this project" section at the top (upstream link, goal, target stack, links to
-      `MIGRATION-PLAN.md` and `MIGRATION.md`); CI badge points to this repository; original credits and `LICENSE` kept
+- [x] CI on current GitHub Actions, Temurin JDK 11 locally and in CI, running `./gradlew clean test spotlessCheck`
+- [x] `main` protected (pull requests only, CI must pass); pull request template committed
+- [x] Starting point green: the `spotlessCheck` failure inherited from upstream fixed in a separate commit
+- [x] Gradle and compiler deprecation warnings and the dependency tree recorded (`migration/dependencies-step-00.txt`)
+- [x] Full runtime measurement in `migration/baseline/step-00/`
+- [x] `README.md`: "About this project" section, CI badge of this repository, original credits and `LICENSE` kept
 
 ## Step 01: contract tests (on Java 11 + Boot 2.6.3)
 
-Adds tests only: no version bump and no change in `src/main`. The API contract is captured on the original stack,
-before the first version change (see Baseline → API contract).
+Tests only: no version bump and no change in `src/main`. Details and results: "Step 01" in `MIGRATION.md`.
 
-- [x] Base class in `io.spring.contract`: random port, SQLite in a temporary file per test class, helpers to register,
-      log in and get a token. Global lists (`GET /articles` without filters, `GET /tags`, GraphQL `articles` without
-      filters and `tags`) in separate classes (REST and GraphQL), data created once in `@BeforeAll`, read-only tests
-- [x] Golden file holds the status and the body (`{"status": 422, "body": {...}}`), so that a diff of the golden files
-      also shows status changes
-- [x] Record mode: with the environment variable `CONTRACT_RECORD=true` a test writes the normalized response to its
-      golden file and fails; without it a missing golden file is a failure
-- [x] Normalizer: format assertions first, then placeholders (`<token>`, `<timestamp>`, `<id>`, `<cursor>`); the
-      `timestamp` of the default Spring Boot error body (403, 404) has its own pattern (`+00:00`, not `Z`)
-- [x] Arrays without a guaranteed order compared without order (sorted in the normalizer or a comparator without
-      strict array order), since `STRICT` also checks array order: `GET /tags` (`select name from tags`, no
-      `ORDER BY`), `tagList` and `GET /articles/{slug}/comments` (`CommentReadService.findByArticleId`, no
-      `ORDER BY`; the GraphQL comments are ordered by `created_at`). `GET /articles/feed`
-      (`ArticleReadService.findArticlesOfAuthors`) has no `ORDER BY` either: its test has exactly one article of a
-      followed author (and one of an author who is not followed), so the order does not matter. Test data for
-      article lists created so that the `created_at` order is unambiguous
-- [x] REST: happy paths of all 19 endpoints and the list parameters, one commit
-- [x] REST: errors and security (401, 403, 404, 422, trailing slash), one commit
-- [x] GraphQL: queries, mutations and errors over `POST /graphql`, one commit
-- [x] `jacoco` plugin (built into Gradle) in `build.gradle`: HTML report as a metric, no threshold;
-      the types generated by DGS codegen (`io.spring.graphql.types`) excluded from the report
-- [x] Two runs in a row give the same result: no dependence on test order or on time
-- [x] Mutation check, locally and not committed: a changed date format in `JacksonCustomizations`, a renamed field in
-      `ErrorResourceSerializer`, a removed rule in `WebSecurityConfig`; each one makes a contract test fail
-- [x] `git diff main -- src/main` is empty; the only change in `build.gradle` is `jacoco` and its report
-      configuration
-- [x] `MIGRATION.md`: test count before and after, line coverage
-
-References: [Testing with a running server (Spring Boot 2.6)](https://docs.spring.io/spring-boot/docs/2.6.x/reference/html/features.html#features.testing.spring-boot-applications.with-running-server),
-[REST Assured usage](https://github.com/rest-assured/rest-assured/wiki/Usage),
-[JSONAssert](https://github.com/skyscreamer/JSONassert),
-[SQLite in-memory databases](https://www.sqlite.org/inmemorydb.html),
-[Gradle JaCoCo plugin](https://docs.gradle.org/current/userguide/jacoco_plugin.html)
+- [x] Contract tests of all 19 REST endpoints (happy paths, list parameters, errors, security) and of the GraphQL
+      queries, mutations and errors over `POST /graphql`
+- [x] Golden files with status and body; volatile values checked against their format, then replaced with
+      placeholders; record mode with `CONTRACT_RECORD=true`
+- [x] Fresh SQLite database per test class; results independent of test order and time (two runs in a row)
+- [x] Mutation check (local): a changed date format, a renamed error field and a removed security rule each fail a
+      contract test
+- [x] JaCoCo coverage report as a metric, without the types generated by DGS codegen
+- [x] `git diff main -- src/main` empty
 
 ## Step 02: Java 11 → 17 (on Boot 2.6.3)
 

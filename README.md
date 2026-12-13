@@ -17,9 +17,8 @@ of a production service would be done:
   written against the original stack before the first version change and run in CI on every commit,
 - every problem, its root cause and its fix are recorded in the migration log,
 - [Claude Code](https://code.claude.com/docs) works as an assistant within explicit rules ([CLAUDE.md](CLAUDE.md)):
-  it proposes the plan of each step, which I approve; I carry out the steps, with Claude explaining failures, running
-  checks and guarding the plan and the rules; small code changes are mine, larger ones are made by Claude on my
-  request; the documentation is kept up to date by Claude on my request.
+  it proposes the plan of each step and writes larger changes and the documentation on my request; I approve,
+  carry out the steps and review every change.
 
 | | Start | Now | Target |
 | --- | --- | --- | --- |
