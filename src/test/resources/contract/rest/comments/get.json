@@ -1,0 +1,34 @@
+{
+  "status" : 200,
+  "body" : {
+    "comments" : [ {
+      "id" : "<id>",
+      "body" : "First comment body",
+      "createdAt" : "<timestamp>",
+      "updatedAt" : "<timestamp>",
+      "cursor" : {
+        "data" : "<timestamp>"
+      },
+      "author" : {
+        "username" : "read-comments",
+        "bio" : "",
+        "image" : "https://static.productionready.io/images/smiley-cyrus.jpg",
+        "following" : false
+      }
+    }, {
+      "id" : "<id>",
+      "body" : "Second comment body",
+      "createdAt" : "<timestamp>",
+      "updatedAt" : "<timestamp>",
+      "cursor" : {
+        "data" : "<timestamp>"
+      },
+      "author" : {
+        "username" : "read-comments",
+        "bio" : "",
+        "image" : "https://static.productionready.io/images/smiley-cyrus.jpg",
+        "following" : false
+      }
+    } ]
+  }
+}

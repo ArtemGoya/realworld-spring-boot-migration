@@ -1,0 +1,16 @@
+{
+  "status" : 200,
+  "body" : {
+    "errors" : [ {
+      "message" : "io.spring.graphql.exception.AuthenticationException: null",
+      "locations" : [ ],
+      "path" : [ "createArticle" ],
+      "extensions" : {
+        "errorType" : "INTERNAL"
+      }
+    } ],
+    "data" : {
+      "createArticle" : null
+    }
+  }
+}

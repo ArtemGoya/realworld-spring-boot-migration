@@ -1,0 +1,9 @@
+{
+  "status" : 422,
+  "body" : {
+    "errors" : {
+      "email" : [ "duplicated email" ],
+      "username" : [ "duplicated username" ]
+    }
+  }
+}

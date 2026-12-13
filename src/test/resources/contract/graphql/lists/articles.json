@@ -1,0 +1,73 @@
+{
+  "status" : 200,
+  "body" : {
+    "data" : {
+      "articles" : {
+        "edges" : [ {
+          "cursor" : "<cursor>",
+          "node" : {
+            "slug" : "global-article-3",
+            "title" : "Global Article 3",
+            "description" : "description",
+            "body" : "body",
+            "tagList" : [ "global-a" ],
+            "createdAt" : "<timestamp>",
+            "updatedAt" : "<timestamp>",
+            "favorited" : false,
+            "favoritesCount" : 0,
+            "author" : {
+              "username" : "global-reader",
+              "bio" : "",
+              "image" : "https://static.productionready.io/images/smiley-cyrus.jpg",
+              "following" : false
+            }
+          }
+        }, {
+          "cursor" : "<cursor>",
+          "node" : {
+            "slug" : "global-article-2",
+            "title" : "Global Article 2",
+            "description" : "description",
+            "body" : "body",
+            "tagList" : [ "global-a", "global-c" ],
+            "createdAt" : "<timestamp>",
+            "updatedAt" : "<timestamp>",
+            "favorited" : false,
+            "favoritesCount" : 1,
+            "author" : {
+              "username" : "global-author",
+              "bio" : "",
+              "image" : "https://static.productionready.io/images/smiley-cyrus.jpg",
+              "following" : false
+            }
+          }
+        }, {
+          "cursor" : "<cursor>",
+          "node" : {
+            "slug" : "global-article-1",
+            "title" : "Global Article 1",
+            "description" : "description",
+            "body" : "body",
+            "tagList" : [ "global-b" ],
+            "createdAt" : "<timestamp>",
+            "updatedAt" : "<timestamp>",
+            "favorited" : false,
+            "favoritesCount" : 0,
+            "author" : {
+              "username" : "global-author",
+              "bio" : "",
+              "image" : "https://static.productionready.io/images/smiley-cyrus.jpg",
+              "following" : false
+            }
+          }
+        } ],
+        "pageInfo" : {
+          "startCursor" : "<cursor>",
+          "endCursor" : "<cursor>",
+          "hasNextPage" : false,
+          "hasPreviousPage" : false
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "status" : 200,
+  "body" : {
+    "articles" : [ {
+      "id" : "<id>",
+      "slug" : "list-by-author-2",
+      "title" : "List By Author 2",
+      "description" : "description",
+      "body" : "body",
+      "favorited" : false,
+      "favoritesCount" : 0,
+      "createdAt" : "<timestamp>",
+      "updatedAt" : "<timestamp>",
+      "tagList" : [ "tag-1", "tag-2" ],
+      "cursor" : {
+        "data" : "<timestamp>"
+      },
+      "author" : {
+        "username" : "list-by-author",
+        "bio" : "",
+        "image" : "https://static.productionready.io/images/smiley-cyrus.jpg",
+        "following" : false
+      }
+    }, {
+      "id" : "<id>",
+      "slug" : "list-by-author-1",
+      "title" : "List By Author 1",
+      "description" : "description",
+      "body" : "body",
+      "favorited" : false,
+      "favoritesCount" : 0,
+      "createdAt" : "<timestamp>",
+      "updatedAt" : "<timestamp>",
+      "tagList" : [ "tag-1", "tag-2" ],
+      "cursor" : {
+        "data" : "<timestamp>"
+      },
+      "author" : {
+        "username" : "list-by-author",
+        "bio" : "",
+        "image" : "https://static.productionready.io/images/smiley-cyrus.jpg",
+        "following" : false
+      }
+    } ],
+    "articlesCount" : 2
+  }
+}

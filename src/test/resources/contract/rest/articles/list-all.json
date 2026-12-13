@@ -1,0 +1,67 @@
+{
+  "status" : 200,
+  "body" : {
+    "articles" : [ {
+      "id" : "<id>",
+      "slug" : "global-article-3",
+      "title" : "Global Article 3",
+      "description" : "description",
+      "body" : "body",
+      "favorited" : false,
+      "favoritesCount" : 0,
+      "createdAt" : "<timestamp>",
+      "updatedAt" : "<timestamp>",
+      "tagList" : [ "global-a" ],
+      "cursor" : {
+        "data" : "<timestamp>"
+      },
+      "author" : {
+        "username" : "global-reader",
+        "bio" : "",
+        "image" : "https://static.productionready.io/images/smiley-cyrus.jpg",
+        "following" : false
+      }
+    }, {
+      "id" : "<id>",
+      "slug" : "global-article-2",
+      "title" : "Global Article 2",
+      "description" : "description",
+      "body" : "body",
+      "favorited" : false,
+      "favoritesCount" : 1,
+      "createdAt" : "<timestamp>",
+      "updatedAt" : "<timestamp>",
+      "tagList" : [ "global-a", "global-c" ],
+      "cursor" : {
+        "data" : "<timestamp>"
+      },
+      "author" : {
+        "username" : "global-author",
+        "bio" : "",
+        "image" : "https://static.productionready.io/images/smiley-cyrus.jpg",
+        "following" : false
+      }
+    }, {
+      "id" : "<id>",
+      "slug" : "global-article-1",
+      "title" : "Global Article 1",
+      "description" : "description",
+      "body" : "body",
+      "favorited" : false,
+      "favoritesCount" : 0,
+      "createdAt" : "<timestamp>",
+      "updatedAt" : "<timestamp>",
+      "tagList" : [ "global-b" ],
+      "cursor" : {
+        "data" : "<timestamp>"
+      },
+      "author" : {
+        "username" : "global-author",
+        "bio" : "",
+        "image" : "https://static.productionready.io/images/smiley-cyrus.jpg",
+        "following" : false
+      }
+    } ],
+    "articlesCount" : 3
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "status" : 200,
+  "body" : {
+    "data" : {
+      "articles" : {
+        "edges" : [ {
+          "cursor" : "<cursor>",
+          "node" : {
+            "slug" : "favorited-article",
+            "title" : "Favorited Article",
+            "description" : "description",
+            "body" : "body",
+            "tagList" : [ "tag-1" ],
+            "createdAt" : "<timestamp>",
+            "updatedAt" : "<timestamp>",
+            "favorited" : true,
+            "favoritesCount" : 1,
+            "author" : {
+              "username" : "favorited-author",
+              "bio" : "",
+              "image" : "https://static.productionready.io/images/smiley-cyrus.jpg",
+              "following" : false
+            }
+          }
+        } ],
+        "pageInfo" : {
+          "startCursor" : "<cursor>",
+          "endCursor" : "<cursor>",
+          "hasNextPage" : false,
+          "hasPreviousPage" : false
+        }
+      }
+    }
+  }
+}

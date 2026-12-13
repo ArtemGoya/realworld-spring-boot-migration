@@ -1,0 +1,16 @@
+{
+  "status" : 200,
+  "body" : {
+    "errors" : [ {
+      "message" : "io.spring.api.exception.ResourceNotFoundException: null",
+      "locations" : [ ],
+      "path" : [ "article" ],
+      "extensions" : {
+        "errorType" : "INTERNAL"
+      }
+    } ],
+    "data" : {
+      "article" : null
+    }
+  }
+}

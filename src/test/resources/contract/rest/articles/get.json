@@ -1,0 +1,26 @@
+{
+  "status" : 200,
+  "body" : {
+    "article" : {
+      "id" : "<id>",
+      "slug" : "read-article",
+      "title" : "Read Article",
+      "description" : "description",
+      "body" : "body",
+      "favorited" : false,
+      "favoritesCount" : 0,
+      "createdAt" : "<timestamp>",
+      "updatedAt" : "<timestamp>",
+      "tagList" : [ "tag-1", "tag-2" ],
+      "cursor" : {
+        "data" : "<timestamp>"
+      },
+      "author" : {
+        "username" : "read-article",
+        "bio" : "",
+        "image" : "https://static.productionready.io/images/smiley-cyrus.jpg",
+        "following" : false
+      }
+    }
+  }
+}

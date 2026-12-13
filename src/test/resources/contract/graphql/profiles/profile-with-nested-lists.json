@@ -1,0 +1,118 @@
+{
+  "status" : 200,
+  "body" : {
+    "data" : {
+      "profile" : {
+        "profile" : {
+          "username" : "profile-owner",
+          "bio" : "",
+          "image" : "https://static.productionready.io/images/smiley-cyrus.jpg",
+          "following" : false,
+          "articles" : {
+            "edges" : [ {
+              "cursor" : "<cursor>",
+              "node" : {
+                "slug" : "owner-article-2",
+                "title" : "Owner Article 2",
+                "description" : "description",
+                "body" : "body",
+                "tagList" : [ "tag-1" ],
+                "createdAt" : "<timestamp>",
+                "updatedAt" : "<timestamp>",
+                "favorited" : false,
+                "favoritesCount" : 0,
+                "author" : {
+                  "username" : "profile-owner",
+                  "bio" : "",
+                  "image" : "https://static.productionready.io/images/smiley-cyrus.jpg",
+                  "following" : false
+                }
+              }
+            }, {
+              "cursor" : "<cursor>",
+              "node" : {
+                "slug" : "owner-article-1",
+                "title" : "Owner Article 1",
+                "description" : "description",
+                "body" : "body",
+                "tagList" : [ "tag-1" ],
+                "createdAt" : "<timestamp>",
+                "updatedAt" : "<timestamp>",
+                "favorited" : false,
+                "favoritesCount" : 0,
+                "author" : {
+                  "username" : "profile-owner",
+                  "bio" : "",
+                  "image" : "https://static.productionready.io/images/smiley-cyrus.jpg",
+                  "following" : false
+                }
+              }
+            } ],
+            "pageInfo" : {
+              "startCursor" : "<cursor>",
+              "endCursor" : "<cursor>",
+              "hasNextPage" : false,
+              "hasPreviousPage" : false
+            }
+          },
+          "favorites" : {
+            "edges" : [ {
+              "cursor" : "<cursor>",
+              "node" : {
+                "slug" : "followed-article",
+                "title" : "Followed Article",
+                "description" : "description",
+                "body" : "body",
+                "tagList" : [ "tag-1" ],
+                "createdAt" : "<timestamp>",
+                "updatedAt" : "<timestamp>",
+                "favorited" : false,
+                "favoritesCount" : 1,
+                "author" : {
+                  "username" : "profile-followed",
+                  "bio" : "",
+                  "image" : "https://static.productionready.io/images/smiley-cyrus.jpg",
+                  "following" : false
+                }
+              }
+            } ],
+            "pageInfo" : {
+              "startCursor" : "<cursor>",
+              "endCursor" : "<cursor>",
+              "hasNextPage" : false,
+              "hasPreviousPage" : false
+            }
+          },
+          "feed" : {
+            "edges" : [ {
+              "cursor" : "<cursor>",
+              "node" : {
+                "slug" : "followed-article",
+                "title" : "Followed Article",
+                "description" : "description",
+                "body" : "body",
+                "tagList" : [ "tag-1" ],
+                "createdAt" : "<timestamp>",
+                "updatedAt" : "<timestamp>",
+                "favorited" : true,
+                "favoritesCount" : 1,
+                "author" : {
+                  "username" : "profile-followed",
+                  "bio" : "",
+                  "image" : "https://static.productionready.io/images/smiley-cyrus.jpg",
+                  "following" : false
+                }
+              }
+            } ],
+            "pageInfo" : {
+              "startCursor" : "<cursor>",
+              "endCursor" : "<cursor>",
+              "hasNextPage" : false,
+              "hasPreviousPage" : false
+            }
+          }
+        }
+      }
+    }
+  }
+}

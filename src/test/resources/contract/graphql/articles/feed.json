@@ -1,0 +1,54 @@
+{
+  "status" : 200,
+  "body" : {
+    "data" : {
+      "feed" : {
+        "edges" : [ {
+          "cursor" : "<cursor>",
+          "node" : {
+            "slug" : "feed-article-2",
+            "title" : "Feed Article 2",
+            "description" : "description",
+            "body" : "body",
+            "tagList" : [ "tag-1" ],
+            "createdAt" : "<timestamp>",
+            "updatedAt" : "<timestamp>",
+            "favorited" : false,
+            "favoritesCount" : 0,
+            "author" : {
+              "username" : "feed-followed",
+              "bio" : "",
+              "image" : "https://static.productionready.io/images/smiley-cyrus.jpg",
+              "following" : true
+            }
+          }
+        }, {
+          "cursor" : "<cursor>",
+          "node" : {
+            "slug" : "feed-article-1",
+            "title" : "Feed Article 1",
+            "description" : "description",
+            "body" : "body",
+            "tagList" : [ "tag-1" ],
+            "createdAt" : "<timestamp>",
+            "updatedAt" : "<timestamp>",
+            "favorited" : false,
+            "favoritesCount" : 0,
+            "author" : {
+              "username" : "feed-followed",
+              "bio" : "",
+              "image" : "https://static.productionready.io/images/smiley-cyrus.jpg",
+              "following" : true
+            }
+          }
+        } ],
+        "pageInfo" : {
+          "startCursor" : "<cursor>",
+          "endCursor" : "<cursor>",
+          "hasNextPage" : false,
+          "hasPreviousPage" : false
+        }
+      }
+    }
+  }
+}

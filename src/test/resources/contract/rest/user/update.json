@@ -1,0 +1,12 @@
+{
+  "status" : 200,
+  "body" : {
+    "user" : {
+      "email" : "updated-user@example.com",
+      "username" : "updated-user",
+      "bio" : "updated",
+      "image" : "https://example.com/updated-user.jpg",
+      "token" : "<token>"
+    }
+  }
+}

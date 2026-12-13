@@ -1,0 +1,15 @@
+{
+  "status" : 200,
+  "body" : {
+    "data" : {
+      "createUser" : {
+        "__typename" : "Error",
+        "message" : "BAD_REQUEST",
+        "errors" : [ {
+          "key" : "email",
+          "value" : [ "duplicated email" ]
+        } ]
+      }
+    }
+  }
+}

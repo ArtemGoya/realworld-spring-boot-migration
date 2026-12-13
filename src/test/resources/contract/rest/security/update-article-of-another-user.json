@@ -1,0 +1,9 @@
+{
+  "status" : 403,
+  "body" : {
+    "timestamp" : "<timestamp>",
+    "status" : 403,
+    "error" : "Forbidden",
+    "path" : "/articles/update-other"
+  }
+}

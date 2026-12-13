@@ -1,0 +1,21 @@
+{
+  "status" : 200,
+  "body" : {
+    "data" : {
+      "addComment" : {
+        "comment" : {
+          "id" : "<id>",
+          "body" : "Comment body",
+          "createdAt" : "<timestamp>",
+          "updatedAt" : "<timestamp>",
+          "author" : {
+            "username" : "add-comment",
+            "bio" : "",
+            "image" : "https://static.productionready.io/images/smiley-cyrus.jpg",
+            "following" : false
+          }
+        }
+      }
+    }
+  }
+}
