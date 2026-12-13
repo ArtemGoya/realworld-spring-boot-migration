@@ -124,7 +124,8 @@ Branch `migrate/<NN>-<name>`, started <YYYY-MM-DD>, closed <YYYY-MM-DD>, pull re
 
 ### Step 01: contract tests (on Java 11 + Boot 2.6.3)
 
-Branch `migrate/01-contract-tests`, started 2026-12-12.
+Branch `migrate/01-contract-tests`, started 2026-12-12, closed 2026-12-13, pull request #3, tag
+`step-01-contract-tests`.
 
 **Before the change**
 
@@ -138,6 +139,27 @@ Branch `migrate/01-contract-tests`, started 2026-12-12.
   lists (test data is created a few milliseconds apart); the golden files record today's behaviour, bugs included
   (bugs go to the backlog, not fixed here). Gradle 7.4 uses JaCoCo 0.8.7, which does not support Java 21 or 25: its
   `toolVersion` has to be set in steps 06 and 09.
+
+**After the change**
+
+- Problems found (`src/main` unchanged; bugs went to the backlog):
+  - **REST articles and comments carry an extra `"cursor": {"data": ...}` field.** `ArticleData` and `CommentData`
+    implement the GraphQL `Node` interface, and Jackson serializes `getCursor()` in REST too. Recorded in the
+    contract as it is today.
+  - **Tests that passed once and failed in the next run.** REST comments and the feed have no `ORDER BY`, validation
+    messages come from a `HashSet`, and the Windows clock ticks in about 15 ms. Fixed in the tests: REST comments
+    sorted in the normalizer, one invalid field per test, a 20 ms wait between records whose order is asserted.
+  - **GraphQL `Comment.article` fails with `ClassCastException`:** `CommentDatafetcher` puts a `HashMap` into the
+    `localContext`, `ArticleDatafetcher.getCommentArticle` expects `CommentData`. A bug from before the migration.
+- API changes: none (golden files recorded for the first time).
+- Quick runtime check: tests 68 → 158 (83 contract tests: 50 REST, 33 GraphQL), 0 skipped; coverage without the
+  generated DGS types: lines 91.2 %, instructions 74 %; jar 68.9 MiB (unchanged); startup log clean.
+- Mutation check (local): a changed date format fails 17 REST tests on the format check; a renamed `errors` field
+  fails the 7 validation tests; removing the `GET /articles/feed` security rule fails exactly one test (401 → 500).
+- Debts: none.
+- Where Claude was wrong: assumed REST comments and the feed are ordered; did not foresee the cursor in REST.
+- Division of work: as planned, except that Claude also wrote the REST list tests, handed over to save time.
+- Time spent: about 12 h.
 
 ## Accepted API changes
 

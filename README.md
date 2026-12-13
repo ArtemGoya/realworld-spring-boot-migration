@@ -26,8 +26,8 @@ of a production service would be done:
 | Java | 11 | 11 | 25 |
 | Spring Boot | 2.6.3 | 2.6.3 | 4.x |
 
-**Status:** step 00 (preparation and runtime baseline) done; next: step 01 (contract tests of the REST and GraphQL
-API). Plan and status: [MIGRATION-PLAN.md](MIGRATION-PLAN.md).
+**Status:** step 01 (contract tests of the REST and GraphQL API: 83 tests, golden files in
+`src/test/resources/contract/`) done; next: step 02 (Java 11 → 17). Plan and status: [MIGRATION-PLAN.md](MIGRATION-PLAN.md).
 Log: [MIGRATION.md](MIGRATION.md).
 
 To run the current state you need the JDK version from the "Now" column: `./gradlew bootRun`, then
