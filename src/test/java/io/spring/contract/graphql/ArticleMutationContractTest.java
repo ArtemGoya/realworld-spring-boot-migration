@@ -58,24 +58,23 @@ class ArticleMutationContractTest extends ContractTestBase {
           + "  deleteComment(slug: $slug, id: $id) { success }\n"
           + "}";
 
-  private static HashMap<String, Object> articleInput(
-      String title, String description, String body, List<String> tagList) {
+  private static HashMap<String, Object> articleInput(String title, List<String> tagList) {
     var input = new HashMap<String, Object>();
     input.put("title", title);
-    input.put("description", description);
-    input.put("body", body);
+    input.put("description", "description");
+    input.put("body", "body");
     input.put("tagList", tagList);
     return input;
   }
 
   private String createArticle(String token, String title) {
-    return createArticle(token, createArticleBody(title, "description", "body", asList("tag-1")));
+    return createArticle(token, createArticleBody(title, "description", "body", List.of("tag-1")));
   }
 
   @Test
   void create_article() {
     var token = register("create-article");
-    var input = articleInput("Create Article", "description", "body", asList("tag-b", "tag-a"));
+    var input = articleInput("Create Article", asList("tag-b", "tag-a"));
 
     var response = graphql(CREATE_ARTICLE, variables("input", input), token);
 
@@ -85,7 +84,7 @@ class ArticleMutationContractTest extends ContractTestBase {
   @Test
   void create_article_with_empty_fields() {
     var token = register("empty-article");
-    var input = articleInput("", "description", "body", asList("tag-1"));
+    var input = articleInput("", List.of("tag-1"));
 
     var response = graphql(CREATE_ARTICLE, variables("input", input), token);
 
@@ -94,7 +93,7 @@ class ArticleMutationContractTest extends ContractTestBase {
 
   @Test
   void create_article_without_token() {
-    var input = articleInput("Without Token", "description", "body", asList("tag-1"));
+    var input = articleInput("Without Token", List.of("tag-1"));
 
     var response = graphql(CREATE_ARTICLE, variables("input", input), null);
 

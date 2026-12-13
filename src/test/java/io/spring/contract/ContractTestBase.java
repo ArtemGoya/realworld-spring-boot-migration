@@ -120,17 +120,6 @@ public abstract class ContractTestBase {
         .path("user.token");
   }
 
-  /** Logs in a user registered with {@link #register} and returns a new token. */
-  protected String login(String username) {
-    return request()
-        .body(loginBody(username))
-        .post("/users/login")
-        .then()
-        .statusCode(200)
-        .extract()
-        .path("user.token");
-  }
-
   /**
    * Test setup: the user of {@code token} follows {@code username}. Fails unless the status is 200;
    * when the follow request itself is under test, send it directly instead.

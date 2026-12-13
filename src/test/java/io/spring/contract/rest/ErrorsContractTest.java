@@ -1,10 +1,9 @@
 package io.spring.contract.rest;
 
-import static java.util.Arrays.asList;
-
 import io.spring.contract.ContractTestBase;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -96,7 +95,7 @@ class ErrorsContractTest extends ContractTestBase {
   @Test
   void create_article_with_empty_fields() {
     var token = register("empty-article");
-    var body = createArticleBody("", "", "", asList("tag-1"));
+    var body = createArticleBody("", "", "", List.of("tag-1"));
     var response = request(token).body(body).post("/articles");
 
     assertContract("rest/errors/create-article-with-empty-fields", response);
@@ -105,7 +104,7 @@ class ErrorsContractTest extends ContractTestBase {
   @Test
   void create_article_with_duplicated_title() {
     var token = register("duplicated-article");
-    var body = createArticleBody("Duplicated Article", "description", "body", asList("tag-1"));
+    var body = createArticleBody("Duplicated Article", "description", "body", List.of("tag-1"));
     createArticle(token, body);
     var response = request(token).body(body).post("/articles");
 
@@ -117,7 +116,7 @@ class ErrorsContractTest extends ContractTestBase {
     var token = register("empty-comment");
     var slug =
         createArticle(
-            token, createArticleBody("Empty Comment", "description", "body", asList("tag-1")));
+            token, createArticleBody("Empty Comment", "description", "body", List.of("tag-1")));
     var response =
         request(token)
             .pathParam("slug", slug)
@@ -163,7 +162,7 @@ class ErrorsContractTest extends ContractTestBase {
     var token = register("not-favoriter");
     var slug =
         createArticle(
-            token, createArticleBody("Not Favorited", "description", "body", asList("tag-1")));
+            token, createArticleBody("Not Favorited", "description", "body", List.of("tag-1")));
     var response = request(token).pathParam("slug", slug).delete("/articles/{slug}/favorite");
 
     assertContract("rest/errors/unfavorite-not-favorited", response);
@@ -174,10 +173,10 @@ class ErrorsContractTest extends ContractTestBase {
     var token = register("update-tags");
     var slug =
         createArticle(
-            token, createArticleBody("Update Tags", "description", "body", asList("old-tag")));
+            token, createArticleBody("Update Tags", "description", "body", List.of("old-tag")));
     var article = new HashMap<String, Object>();
     article.put("body", "updated");
-    article.put("tagList", asList("new-tag"));
+    article.put("tagList", List.of("new-tag"));
     var response =
         request(token)
             .pathParam("slug", slug)

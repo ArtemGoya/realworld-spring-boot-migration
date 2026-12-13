@@ -1,8 +1,7 @@
 package io.spring.contract.rest;
 
-import static java.util.Arrays.asList;
-
 import io.spring.contract.ContractTestBase;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -35,7 +34,7 @@ class SecurityContractTest extends ContractTestBase {
 
   @Test
   void create_article_without_token() {
-    var body = createArticleBody("Without Token", "description", "body", asList("tag-1"));
+    var body = createArticleBody("Without Token", "description", "body", List.of("tag-1"));
     var response = request().body(body).post("/articles");
 
     assertContract("rest/security/create-article-without-token", response);
@@ -46,7 +45,7 @@ class SecurityContractTest extends ContractTestBase {
     var token = register("public-article-author");
     var slug =
         createArticle(
-            token, createArticleBody("Public Article", "description", "body", asList("tag-1")));
+            token, createArticleBody("Public Article", "description", "body", List.of("tag-1")));
     var response = request().pathParam("slug", slug).get("/articles/{slug}");
 
     assertContract("rest/security/article-without-token", response);
@@ -64,7 +63,7 @@ class SecurityContractTest extends ContractTestBase {
   void list_articles_with_trailing_slash() {
     var token = register("trailing-slash-author");
     createArticle(
-        token, createArticleBody("Trailing Slash", "description", "body", asList("tag-1")));
+        token, createArticleBody("Trailing Slash", "description", "body", List.of("tag-1")));
     var response = request().queryParam("author", "trailing-slash-author").get("/articles/");
 
     assertContract("rest/security/articles-with-trailing-slash", response);
@@ -75,7 +74,8 @@ class SecurityContractTest extends ContractTestBase {
     var authorToken = register("update-other-author");
     var slug =
         createArticle(
-            authorToken, createArticleBody("Update Other", "description", "body", asList("tag-1")));
+            authorToken,
+            createArticleBody("Update Other", "description", "body", List.of("tag-1")));
     var otherToken = register("update-other-user");
     var response =
         request(otherToken)
@@ -91,7 +91,8 @@ class SecurityContractTest extends ContractTestBase {
     var authorToken = register("delete-other-author");
     var slug =
         createArticle(
-            authorToken, createArticleBody("Delete Other", "description", "body", asList("tag-1")));
+            authorToken,
+            createArticleBody("Delete Other", "description", "body", List.of("tag-1")));
     var otherToken = register("delete-other-user");
     var response = request(otherToken).pathParam("slug", slug).delete("/articles/{slug}");
 
@@ -104,7 +105,7 @@ class SecurityContractTest extends ContractTestBase {
     var slug =
         createArticle(
             authorToken,
-            createArticleBody("Comment Other", "description", "body", asList("tag-1")));
+            createArticleBody("Comment Other", "description", "body", List.of("tag-1")));
     var commenterToken = register("comment-other-commenter");
     var commentId = createComment(commenterToken, slug, createCommentBody("Comment body"));
     var otherToken = register("comment-other-user");
@@ -122,7 +123,7 @@ class SecurityContractTest extends ContractTestBase {
     var slug =
         createArticle(
             authorToken,
-            createArticleBody("Comment Moderation", "description", "body", asList("tag-1")));
+            createArticleBody("Comment Moderation", "description", "body", List.of("tag-1")));
     var commenterToken = register("comment-moderated");
     var commentId = createComment(commenterToken, slug, createCommentBody("Comment body"));
     var response =

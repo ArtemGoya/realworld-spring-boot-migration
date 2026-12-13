@@ -3,6 +3,7 @@ package io.spring.contract.rest;
 import static java.util.Arrays.asList;
 
 import io.spring.contract.ContractTestBase;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -56,7 +57,7 @@ class ArticleListsContractTest extends ContractTestBase {
         token,
         createArticleBody("List By Tag 1", "description", "body", asList("by-tag", "tag-1")));
     createArticle(
-        token, createArticleBody("List By Tag 2", "description", "body", asList("tag-1")));
+        token, createArticleBody("List By Tag 2", "description", "body", List.of("tag-1")));
     var response = request(token).queryParam("tag", "by-tag").get("/articles");
 
     assertContract("rest/articles/list-by-tag", response);
@@ -69,10 +70,10 @@ class ArticleListsContractTest extends ContractTestBase {
     var favoritedSlug =
         createArticle(
             authorToken,
-            createArticleBody("List By Favorited 1", "description", "body", asList("tag-1")));
+            createArticleBody("List By Favorited 1", "description", "body", List.of("tag-1")));
     createArticle(
         authorToken,
-        createArticleBody("List By Favorited 2", "description", "body", asList("tag-1")));
+        createArticleBody("List By Favorited 2", "description", "body", List.of("tag-1")));
     var reader = "list-by-favorited-reader";
     var readerToken = register(reader);
     favoriteArticle(readerToken, favoritedSlug);
@@ -88,7 +89,7 @@ class ArticleListsContractTest extends ContractTestBase {
     var token = register(username);
     for (int i = 1; i <= 3; i++) {
       createArticle(
-          token, createArticleBody("List Paged " + i, "description", "body", asList("tag-1")));
+          token, createArticleBody("List Paged " + i, "description", "body", List.of("tag-1")));
       waitForNextTimestamp();
     }
     var response =

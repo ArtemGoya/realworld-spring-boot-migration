@@ -2,9 +2,9 @@ package io.spring.contract.graphql;
 
 import static io.spring.contract.graphql.GraphQLFields.ARTICLES_CONNECTION;
 import static io.spring.contract.graphql.GraphQLFields.PROFILE;
-import static java.util.Arrays.asList;
 
 import io.spring.contract.ContractTestBase;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /** The {@code profile} query with its nested lists, and following other users. */
@@ -49,15 +49,15 @@ class ProfileContractTest extends ContractTestBase {
   void get_profile_with_nested_lists() throws InterruptedException {
     var ownerToken = register("profile-owner");
     createArticle(
-        ownerToken, createArticleBody("Owner Article 1", "description", "body", asList("tag-1")));
+        ownerToken, createArticleBody("Owner Article 1", "description", "body", List.of("tag-1")));
     waitForNextTimestamp();
     createArticle(
-        ownerToken, createArticleBody("Owner Article 2", "description", "body", asList("tag-1")));
+        ownerToken, createArticleBody("Owner Article 2", "description", "body", List.of("tag-1")));
     var followedToken = register("profile-followed");
     var followedSlug =
         createArticle(
             followedToken,
-            createArticleBody("Followed Article", "description", "body", asList("tag-1")));
+            createArticleBody("Followed Article", "description", "body", List.of("tag-1")));
     favoriteArticle(ownerToken, followedSlug);
     followUser(ownerToken, "profile-followed");
     var viewerToken = register("profile-viewer");

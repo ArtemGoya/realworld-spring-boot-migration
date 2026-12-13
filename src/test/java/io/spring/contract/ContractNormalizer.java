@@ -132,7 +132,7 @@ public final class ContractNormalizer {
     if (value.size() != 1 || !value.has("data")) {
       fail(path + " = " + value + " is not {\"data\": <timestamp>}");
     }
-    ObjectNode result = ((ObjectNode) value).deepCopy();
+    ObjectNode result = value.deepCopy();
     result.set(
         "data", placeholder(value.get("data"), API_TIMESTAMP, "<timestamp>", path + ".data"));
     return result;

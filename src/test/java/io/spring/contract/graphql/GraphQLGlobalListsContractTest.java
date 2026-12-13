@@ -4,6 +4,7 @@ import static io.spring.contract.graphql.GraphQLFields.ARTICLES_CONNECTION;
 import static java.util.Arrays.asList;
 
 import io.spring.contract.ContractTestBase;
+import java.util.List;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
@@ -26,7 +27,7 @@ class GraphQLGlobalListsContractTest extends ContractTestBase {
     var readerToken = register("global-reader");
     createArticle(
         authorToken,
-        createArticleBody("Global Article 1", "description", "body", asList("global-b")));
+        createArticleBody("Global Article 1", "description", "body", List.of("global-b")));
     waitForNextTimestamp();
     var favoritedSlug =
         createArticle(
@@ -36,7 +37,7 @@ class GraphQLGlobalListsContractTest extends ContractTestBase {
     waitForNextTimestamp();
     createArticle(
         readerToken,
-        createArticleBody("Global Article 3", "description", "body", asList("global-a")));
+        createArticleBody("Global Article 3", "description", "body", List.of("global-a")));
     favoriteArticle(readerToken, favoritedSlug);
   }
 
