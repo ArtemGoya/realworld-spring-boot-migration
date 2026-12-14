@@ -70,6 +70,11 @@ One line per decision with its reason; extended during the steps.
   (step 02).
 - **The google-java-format version is pinned**, so a Spotless bump never reformats the code silently; a new version is
   a separate `spotlessApply`-only commit (step 02).
+- **Boot 2.7 prepares everything that does not need Boot 3** (Spring Security 5.8 over the Boot 2.7 BOM, DGS 5,
+  rest-assured 5, DGS codegen, no deprecations), so step 04 holds only what needs jakarta and Spring Framework 6, and a
+  failure there has fewer possible causes. This follows the official path of Spring Security (5.8 before 6.0). The
+  change of trailing slash matching stays in step 04: it is an API change of Spring Framework 6, not a deprecation
+  (step 03).
 - **Runtime measured in proportion:** a quick check at every step, a full measurement only in steps 00, 10 and 11; no
   load test.
 
@@ -192,6 +197,40 @@ Branch `migrate/02-java17`, started 2026-12-14, closed 2026-12-14, pull request 
 - Where Claude was wrong: the plan foresaw neither of the two new Gradle warnings.
 - Division of work: as planned (build changes by the developer, documentation by Claude).
 - Time spent: about 3 h.
+
+### Step 03: Spring Boot 2.6.3 → 2.7.18
+
+Branch `migrate/03-boot2.7`, started 2026-12-14.
+
+**Before the change**
+
+- Goal: Boot 2.7.18 on Java 17, and everything that prepares for Boot 3 without needing it, so step 04 holds only the
+  jakarta and Spring Framework 6 changes (see Key decisions). Tests before the step: 158.
+- Applies to this project:
+  - Boot 2.7.18 and `io.spring.dependency-management` 1.0.15.RELEASE, the version Boot 2.7.18 uses
+    ([release notes](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-2.7-Release-Notes)) →
+    `build.gradle`. Flyway 8.0 → 8.5.13 (SQLite supported), Jackson 2.13.5; rest-assured in the BOM is 4.5.1.
+  - The Boot 2.7 BOM manages `graphql-java` (18.5, for Spring for GraphQL) and Kotlin for the first time and overrides
+    the versions DGS was built on (4.9.21: 17.3; 5.6.2: 19.11) → checked with `dependencyInsight`.
+  - MyBatis starter 2.3.2, DGS 5.6.2 (last lines for Boot 2), DGS codegen bump if it runs on Gradle 7.6,
+    rest-assured 5.x (`spring-mock-mvc` supports Spring 5 and 6 since 5.1.0,
+    [changelog](https://github.com/rest-assured/rest-assured/blob/master/changelog.txt)) → `build.gradle`.
+  - `DataFetcherExceptionHandler.onException` is deprecated in graphql-java and gone in 20 (DGS 6+) →
+    `GraphQLCustomizeExceptionHandler`.
+  - `WebSecurityConfigurerAdapter` is deprecated in Spring Security 5.7
+    ([blog](https://spring.io/blog/2022/02/21/spring-security-without-the-websecurityconfigureradapter)) →
+    `SecurityFilterChain` bean in `WebSecurityConfig`.
+  - Spring Security 5.7.11 → 5.8.x, then "Preparing for 6.0"
+    ([guide](https://docs.spring.io/spring-security/reference/5.8/migration/index.html)): `authorizeHttpRequests`
+    with all dispatcher types, `requestMatchers`, explicit save of the `SecurityContext` → `WebSecurityConfig`. Not
+    applicable: CSRF (off), method security (not used), `@EnableWebSecurity` without `@Configuration` (both present).
+- Expected: no golden file changes in REST; test count 158; no new deprecation warnings
+  (`-I migration/xlint.gradle`).
+- Risks: `graphql-java`/Kotlin forced by the BOM break DGS at runtime; DGS 5 changes the default GraphQL errors
+  (golden files); authorization of the `ERROR` dispatch turns 422 into 401/403; `requestMatchers` uses MVC matching
+  (trailing slash) instead of Ant, which can change the status of `GET /articles/`; the rule order in the new
+  `SecurityFilterChain` (`GET /articles/feed` before `GET /articles/**`, guarded by
+  `SecurityContractTest.get_feed_without_token`).
 
 ## Accepted API changes
 
