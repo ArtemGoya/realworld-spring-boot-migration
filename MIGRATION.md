@@ -75,6 +75,11 @@ One line per decision with its reason; extended during the steps.
   failure there has fewer possible causes. This follows the official path of Spring Security (5.8 before 6.0). The
   change of trailing slash matching stays in step 04: it is an API change of Spring Framework 6, not a deprecation
   (step 03).
+- **The DGS BOM `graphql-dgs-platform` is imported with `mavenBom`** of the dependency management plugin: since Boot 2.7
+  the Boot BOM manages graphql-java too, and its version (18.5) would replace the one DGS is built on (19.11). A
+  Gradle `platform(...)` does not help, because the plugin's resolution rule wins over its constraints (step 03).
+- **Kotlin follows DGS, not the Boot BOM** (`kotlin.version` 1.7.20): DGS is written in Kotlin and 5.6.2 is built on
+  1.7.20, the Boot 2.7 BOM gives 1.6.21 and the DGS BOM does not manage Kotlin. The project has no Kotlin code (step 03).
 - **Runtime measured in proportion:** a quick check at every step, a full measurement only in steps 00, 10 and 11; no
   load test.
 
@@ -238,6 +243,7 @@ Every changed golden file of the contract tests, with the step, the reason and t
 
 | Step | Golden file | Change | Reason |
 | --- | --- | --- | --- |
+| 03 | `graphql/users/me-without-token.json` | `errors[0].message`: `com.netflix.graphql.dgs.exceptions.DgsInvalidInputArgumentException: Required header 'Authorization' was not provided` → `org.springframework.web.bind.MissingRequestHeaderException: Required request header 'Authorization' for method parameter type String is not present`; status, `path`, `errorType` unchanged | DGS 5 resolves `@RequestHeader` (`MeDatafetcher.getMe`) with the Spring MVC resolvers, and the default DGS error handler puts the exception class in `message`. Accepted on 2026-12-14: the class name is an implementation detail and changes again with DGS 6+ |
 
 ## Debts
 

@@ -2,7 +2,7 @@
   "status" : 200,
   "body" : {
     "errors" : [ {
-      "message" : "com.netflix.graphql.dgs.exceptions.DgsInvalidInputArgumentException: Required header 'Authorization' was not provided",
+      "message" : "org.springframework.web.bind.MissingRequestHeaderException: Required request header 'Authorization' for method parameter type String is not present",
       "locations" : [ ],
       "path" : [ "me" ],
       "extensions" : {
