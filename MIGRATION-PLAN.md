@@ -147,6 +147,8 @@ need Boot 3 itself (jakarta, Spring Framework 6).
       one commit each: `authorizeHttpRequests` with authorization of all dispatcher types (422 validation responses
       are not turned into 401/403), `requestMatchers`, explicit save of the `SecurityContext` if needed
 - [ ] Contract tests of the access rules (401, 403, public endpoints) pass without golden file changes
+- [ ] `ContractTestBase`: `@LocalServerPort` from `org.springframework.boot.web.server` (deprecated in 2.7, removed in
+      3.0) replaced with its successor in `spring-boot-test`
 - [ ] No deprecation warnings left from Boot 2.x and Spring Security 5.8
 
 References: [Spring Boot 2.7 Release Notes](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-2.7-Release-Notes),
