@@ -16,7 +16,7 @@ There is no long-lived migration branch.
 | 00 | Preparation and runtime baseline (Java 11, Boot 2.6.3) | done | `migrate/00-baseline` | `step-00-baseline` |
 | 01 | Contract tests of the REST and GraphQL API (Java 11, Boot 2.6.3, tests only) | done | `migrate/01-contract-tests` | `step-01-contract-tests` |
 | 02 | Java 11 → 17 (on Boot 2.6.3) | done | `migrate/02-java17` | `step-02-java17` |
-| 03 | Boot 2.6.3 → 2.7.18 | todo | `migrate/03-boot2.7` | `step-03-boot2.7` |
+| 03 | Boot 2.6.3 → 2.7.18 | done | `migrate/03-boot2.7` | `step-03-boot2.7` |
 | 04 | Boot 2.7 → 3.0 | todo | `migrate/04-boot3.0` | `step-04-boot3.0` |
 | 05 | Boot 3.0 → 3.5 (minor by minor) | todo | `migrate/05-boot3.5` | `step-05-boot3.5` |
 | 06 | Java 17 → 21 (on Boot 3.5) | todo | `migrate/06-java21` | `step-06-java21` |
@@ -126,27 +126,48 @@ References: [Oracle JDK Migration Guide](https://docs.oracle.com/en/java/javase/
 
 ## Step 03: Spring Boot 2.6.3 → 2.7.18
 
-- [ ] Boot plugin 2.7.18, `io.spring.dependency-management` bumped accordingly
-- [ ] `mybatis-spring-boot-starter` and `-test` 2.2.2 → 2.3.x
-- [ ] Netflix DGS 4.9 → latest 5.x (major bump, last line for Boot 2); DGS codegen plugin version checked separately
-- [ ] `WebSecurityConfig`: `WebSecurityConfigurerAdapter` → `SecurityFilterChain` bean with the lambda DSL, no `.and()`;
+Everything that can be done on Boot 2.7 to prepare for Boot 3 is done here, so step 04 holds only the changes that
+need Boot 3 itself (jakarta, Spring Framework 6). Details and results: "Step 03" in `MIGRATION.md`.
+
+- [x] Boot plugin 2.7.18, `io.spring.dependency-management` 1.0.11 → 1.0.15.RELEASE (the version Boot 2.7.18 uses);
+      Gradle warning `GradleVersion.getNextMajor()` from step 02 checked
+- [x] `mybatis-spring-boot-starter` and `-test` 2.2.2 → 2.3.2 (last line for Boot 2)
+- [x] `graphql-java` and Kotlin versions forced by the Boot 2.7 BOM checked (`dependencyInsight`): Boot 2.7 manages
+      graphql-java 18.5, DGS 5.6.2 is built on 19.11
+- [x] Netflix DGS 4.9.21 → 5.6.2 (last 5.x, last line for Boot 2); GraphQL golden files compared
+- [x] DGS codegen 5.0.6 → the latest version that runs on Gradle 7.6, generated code compared; if it needs Gradle 8 or
+      jakarta, it stays for step 04 with the reason recorded
+- [x] `rest-assured` 4.5.1 → 5.x (`spring-mock-mvc` supports Spring 5 and 6 since 5.1.0; Groovy 3 → 4)
+- [x] `GraphQLCustomizeExceptionHandler`: the deprecated `DataFetcherExceptionHandler.onException` replaced with
+      `handleException` (later graphql-java versions, used by DGS 6+, no longer have it)
+- [x] `WebSecurityConfig`: `WebSecurityConfigurerAdapter` → `SecurityFilterChain` bean with the lambda DSL, no `.and()`;
       access rules unchanged (public: `OPTIONS`, `/graphql`, `/graphiql`, `POST /users`, `POST /users/login`,
       `GET /articles/**`, `GET /profiles/**`, `GET /tags`; `GET /articles/feed` and everything else needs a token)
-- [ ] Contract tests of the access rules (401, 403, public endpoints) pass without golden file changes
-- [ ] `GraphQLCustomizeExceptionHandler`: the deprecated `DataFetcherExceptionHandler.onException` replaced with
-      `handleException` (later graphql-java versions, used by DGS 6+, no longer have it)
-- [ ] No deprecation warnings left from Boot 2.x
+- [x] Spring Security 5.7.11 → 5.8.x (`ext['spring-security.version']`), then the applicable "Preparing for 6.0" items,
+      one commit each: `authorizeHttpRequests` with authorization of all dispatcher types (422 validation responses
+      are not turned into 401/403), `requestMatchers`, explicit save of the `SecurityContext` if needed
+- [x] Contract tests of the access rules (401, 403, public endpoints) pass without golden file changes
+- [x] `ContractTestBase`: `@LocalServerPort` from `org.springframework.boot.web.server` (deprecated in 2.7, removed in
+      3.0) replaced with its successor in `spring-boot-test`
+- [x] No deprecation warnings left from Boot 2.x and Spring Security 5.8
 
 References: [Spring Boot 2.7 Release Notes](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-2.7-Release-Notes),
-[Spring Security 5.8 → 6 preparation](https://docs.spring.io/spring-security/reference/5.8/migration/index.html)
+[Spring Security without the WebSecurityConfigurerAdapter](https://spring.io/blog/2022/02/21/spring-security-without-the-websecurityconfigureradapter),
+[Spring Security 5.8: Preparing for 6.0](https://github.com/spring-projects/spring-security/blob/5.8.x/docs/modules/ROOT/pages/migration/index.adoc)
+(the 5.8 docs are no longer on docs.spring.io),
+[REST Assured changelog](https://github.com/rest-assured/rest-assured/blob/master/changelog.txt)
 
 ## Step 04: Spring Boot 2.7 → 3.0
 
 - [ ] `javax.validation` and `javax.servlet` → `jakarta.*`; `javax.crypto` stays
-- [ ] DGS 5 → 6.x with a matching codegen plugin; `GraphQLCustomizeExceptionHandler` and GraphQL auth errors checked
-- [ ] `mybatis-spring-boot-starter` 3.0.x, `rest-assured` 5.x
-- [ ] Spring Security 6: `authorizeHttpRequests` + `requestMatchers`; 422 validation responses are not turned into 401/403
-      (authorization now applies to the `ERROR` dispatch)
+- [ ] DGS 5 → 6.x (codegen plugin bumped only if step 03 left it); `GraphQLCustomizeExceptionHandler` and GraphQL auth
+      errors checked
+- [ ] `mybatis-spring-boot-starter` 3.0.x
+- [ ] Spring Security 6.0 from the Boot BOM: the `spring-security.version` override from step 03 removed; the code is
+      already on the 6.0 API (step 03). The `/error` rule checked again: Boot 3.0 drops `ErrorPageSecurityFilter`
+- [ ] The other version overrides from step 03 (`kotlin.version`, `rest-assured.version`, DGS BOM) checked against the
+      Boot 3.0 BOM; each removed where Boot manages a matching version
+- [ ] `CustomizeExceptionHandler`: `ResponseEntityExceptionHandler` overrides take `HttpStatusCode` (Spring Framework 6)
 - [ ] Trailing slash matching is off: the contract test for `GET /articles/` fails as expected; the new behaviour is accepted (golden file updated, `MIGRATION.md` entry) or handled
 - [ ] `spring-boot-properties-migrator` added for this step, no warnings, then removed
 

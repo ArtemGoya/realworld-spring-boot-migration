@@ -23,11 +23,11 @@ of a production service would be done:
 | | Start | Now | Target |
 | --- | --- | --- | --- |
 | Java | 11 | 17 | 25 |
-| Spring Boot | 2.6.3 | 2.6.3 | 4.x |
+| Spring Boot | 2.6.3 | 2.7.18 | 4.x |
 
-**Status:** step 02 (Java 11 → 17 on Spring Boot 2.6.3) done; the API is guarded by 83 contract tests (step 01,
-golden files in `src/test/resources/contract/`); next: step 03 (Spring Boot 2.6.3 → 2.7.18). Plan and status:
-[MIGRATION-PLAN.md](MIGRATION-PLAN.md).
+**Status:** step 03 (Spring Boot 2.6.3 → 2.7.18, with Spring Security 5.8 and DGS 5 as preparation for Boot 3) done;
+the API is guarded by 83 contract tests (step 01, golden files in `src/test/resources/contract/`); next: step 04
+(Spring Boot 2.7 → 3.0). Plan and status: [MIGRATION-PLAN.md](MIGRATION-PLAN.md).
 Log: [MIGRATION.md](MIGRATION.md).
 
 To run the current state you need the JDK version from the "Now" column: `./gradlew bootRun`, then
@@ -94,7 +94,7 @@ Alternatively, you can run
 
 # Try it out with [Docker](https://www.docker.com/)
 
-> **Note (this project):** `bootBuildImage` does not work at the current step: the Spring Boot 2.6 plugin calls Docker API
+> **Note (this project):** `bootBuildImage` does not work at the current step: the Spring Boot 2.x plugin calls Docker API
 > 1.24, which current Docker Engines reject. See [MIGRATION.md](MIGRATION.md).
 
 You'll need Docker installed.

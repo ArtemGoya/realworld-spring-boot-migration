@@ -70,6 +70,16 @@ One line per decision with its reason; extended during the steps.
   (step 02).
 - **The google-java-format version is pinned**, so a Spotless bump never reformats the code silently; a new version is
   a separate `spotlessApply`-only commit (step 02).
+- **Boot 2.7 prepares everything that does not need Boot 3** (Spring Security 5.8 over the Boot 2.7 BOM, DGS 5,
+  rest-assured 5, DGS codegen, no deprecations), so step 04 holds only what needs jakarta and Spring Framework 6, and a
+  failure there has fewer possible causes. This follows the official path of Spring Security (5.8 before 6.0). The
+  change of trailing slash matching stays in step 04: it is an API change of Spring Framework 6, not a deprecation
+  (step 03).
+- **The DGS BOM `graphql-dgs-platform` is imported with `mavenBom`** of the dependency management plugin: since Boot 2.7
+  the Boot BOM manages graphql-java too, and its version (18.5) would replace the one DGS is built on (19.11). A
+  Gradle `platform(...)` does not help, because the plugin's resolution rule wins over its constraints (step 03).
+- **Kotlin follows DGS, not the Boot BOM** (`kotlin.version` 1.7.20): DGS is written in Kotlin and 5.6.2 is built on
+  1.7.20, the Boot 2.7 BOM gives 1.6.21 and the DGS BOM does not manage Kotlin. The project has no Kotlin code (step 03).
 - **Runtime measured in proportion:** a quick check at every step, a full measurement only in steps 00, 10 and 11; no
   load test.
 
@@ -193,12 +203,103 @@ Branch `migrate/02-java17`, started 2026-12-14, closed 2026-12-14, pull request 
 - Division of work: as planned (build changes by the developer, documentation by Claude).
 - Time spent: about 3 h.
 
+### Step 03: Spring Boot 2.6.3 → 2.7.18
+
+Branch `migrate/03-boot2.7`, started 2026-12-14, closed 2026-12-14, pull request #6, tag `step-03-boot2.7`.
+
+**Before the change**
+
+- Goal: Boot 2.7.18 on Java 17, and everything that prepares for Boot 3 without needing it, so step 04 holds only the
+  jakarta and Spring Framework 6 changes (see Key decisions). Tests before the step: 158.
+- Applies to this project:
+  - Boot 2.7.18 and `io.spring.dependency-management` 1.0.15.RELEASE, the version Boot 2.7.18 uses
+    ([release notes](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-2.7-Release-Notes)) →
+    `build.gradle`. Flyway 8.0 → 8.5.13 (SQLite supported), Jackson 2.13.5; rest-assured in the BOM is 4.5.1.
+  - The Boot 2.7 BOM manages `graphql-java` (18.5, for Spring for GraphQL) and Kotlin for the first time and overrides
+    the versions DGS was built on (4.9.21: 17.3; 5.6.2: 19.11) → checked with `dependencyInsight`.
+  - MyBatis starter 2.3.2, DGS 5.6.2 (last lines for Boot 2), DGS codegen bump if it runs on Gradle 7.6,
+    rest-assured 5.x (`spring-mock-mvc` supports Spring 5 and 6 since 5.1.0,
+    [changelog](https://github.com/rest-assured/rest-assured/blob/master/changelog.txt)) → `build.gradle`.
+  - `DataFetcherExceptionHandler.onException` is deprecated in graphql-java and gone in 20 (DGS 6+) →
+    `GraphQLCustomizeExceptionHandler`.
+  - `WebSecurityConfigurerAdapter` is deprecated in Spring Security 5.7
+    ([blog](https://spring.io/blog/2022/02/21/spring-security-without-the-websecurityconfigureradapter)) →
+    `SecurityFilterChain` bean in `WebSecurityConfig`.
+  - Spring Security 5.7.11 → 5.8.x, then "Preparing for 6.0"
+    ([guide](https://github.com/spring-projects/spring-security/blob/5.8.x/docs/modules/ROOT/pages/migration/index.adoc)): `authorizeHttpRequests`
+    with all dispatcher types, `requestMatchers`, explicit save of the `SecurityContext` → `WebSecurityConfig`. Not
+    applicable: CSRF (off), method security (not used), `@EnableWebSecurity` without `@Configuration` (both present).
+- Expected: no golden file changes in REST; test count 158; no new deprecation warnings
+  (`-I migration/xlint.gradle`).
+- Risks: `graphql-java`/Kotlin forced by the BOM break DGS at runtime; DGS 5 changes the default GraphQL errors
+  (golden files); authorization of the `ERROR` dispatch turns 422 into 401/403; `requestMatchers` uses MVC matching
+  (trailing slash) instead of Ant, which can change the status of `GET /articles/`; the rule order in the new
+  `SecurityFilterChain` (`GET /articles/feed` before `GET /articles/**`, guarded by
+  `SecurityContractTest.get_feed_without_token`).
+
+**After the change**
+
+- Problems:
+  - **The Boot 2.7 BOM replaces the versions that libraries are built on.** DGS 5.6.2 failed the context with
+    `NoSuchMethodError: RuntimeWiring.transform(Consumer)` (83 tests); rest-assured 5.3.2 failed the MockMvc tests
+    with `NoSuchMethodError` in `ParamConfig` (35 tests); Kotlin stayed on 1.6.21 while DGS 5.6.2 needs 1.7.20. The
+    dependency management plugin forces BOM versions on transitive dependencies with a resolution rule: graphql-java
+    19.11 → 18.5, `rest-assured-common` and `spring-commons` 5.3.2 → 4.5.1. A Gradle `platform(...)` loses to that
+    rule, and `graphql-dgs-platform-dependencies` (in its Gradle metadata) even prefers graphql-java 18.3. Fix:
+    `mavenBom 'graphql-dgs-platform'`, the properties `kotlin.version` and `rest-assured.version`, no explicit
+    rest-assured versions (see Key decisions;
+    [plugin docs](https://docs.spring.io/spring-boot/docs/2.7.18/gradle-plugin/reference/htmlsingle/#managing-dependencies.dependency-management-plugin.customizing)).
+  - **Codegen 5.12.4 does not compile: `graphql.relay.PageInfo cannot be converted to io.spring.graphql.types.PageInfo`**
+    (`ArticleDatafetcher`, `CommentDatafetcher`). Codegen 5.0.6 mapped the schema type `PageInfo` to the Relay class
+    of graphql-java by default; later versions generate their own class. Fix: the mapping set explicitly with
+    `typeMapping` in `generateJava`; the generated connections are the same as before. The new codegen also writes
+    to `build/generated/sources/dgs-codegen` and adds 20 unused `*_INPUT_ARGUMENT` classes to `DgsConstants`.
+  - **After `authorizeHttpRequests`, 403 responses lost their JSON body** (3 contract tests of `SecurityContractTest`).
+    `ErrorPageSecurityFilter` of Boot 2.6–2.7 asks Spring Security on the `ERROR` dispatch whether the user may see
+    `/error`. With `authorizeRequests` the answer was always yes; `authorizeHttpRequests` evaluates the rules, and
+    `/error` fell into `anyRequest().authenticated()` without a token (`JwtTokenFilter` does not run again).
+    `dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()` fails with `UnsupportedOperationException`, because
+    the filter asks with a dummy request that has no dispatcher type. Fix: `requestMatchers("/error").permitAll()`.
+    The filter is gone in Boot 3.0.
+  - **An IDE quick fix disabled the GraphQL error handler.** IntelliJ, still indexing graphql-java 17.3 (where
+    `onException` had no default), suggested making `GraphQLCustomizeExceptionHandler` abstract. Spring does not
+    create beans of abstract classes, so DGS fell back to its default handler: 2 GraphQL contract tests got
+    `errorType: INTERNAL`. Fix: `abstract` removed, Gradle project reloaded in the IDE; graphql-java 19 has defaults
+    for both methods.
+  - `@LocalServerPort` from `org.springframework.boot.web.server` is deprecated in 2.7 (found with xlint after the
+    Boot bump, not in the plan). Fix: the one in `spring-boot-test`.
+- Security: Spring Security 5.8.16 with the 6.0 behaviour switched on (`authorizeHttpRequests` for all dispatcher
+  types, `requestMatchers`, `requireExplicitSave(true)` with `SecurityContextHolderFilter`); the lambda DSL without
+  `.and()`. CORS has no contract test: the preflight responses (6 `OPTIONS` requests and a `GET` with `Origin`) were
+  compared by hand with `main` and are identical.
+- API changes: `graphql/users/me-without-token.json`, the message of a default DGS error (see Accepted API changes).
+  REST golden files unchanged.
+- Quick runtime check (Temurin 17.0.21.1): tests 158 / 0 skipped (unchanged); coverage without the generated DGS
+  types: lines 89.9 % (1279 of 1422), instructions 73 %. Covered lines went up by 2; the drop comes from the 20 new
+  `DgsConstants` classes, which are generated but outside the excluded `types` package (left as it is). Jar
+  68.9 → 53.9 MiB: the old codegen client and DGS 4 dependencies are gone (icu4j 11.8 MiB, guava, antlr4,
+  javafaker, `spring-webflux`). Image N/A: the Boot 2.7 plugin still calls Docker API 1.24 (`/v1.24/images/create`,
+  400 Bad Request; Docker Engine 29.10.1 accepts 1.40–1.57). Startup: Flyway 8.5.13 applies V1; one new warning, the
+  generated security password, now logged at WARN by Boot 2.7 (`UserDetailsServiceAutoConfiguration`); accepted on
+  2026-12-14, removal in the backlog. Gradle warning `GradleVersion.getNextMajor()` from step 02 gone with
+  dependency management 1.0.15.
+- Compiler warnings (`-I migration/xlint.gradle`): only the `[unchecked]` one from step 00; no deprecations.
+- Debts: none. The version overrides (`spring-security.version`, `kotlin.version`, `rest-assured.version`, DGS BOM)
+  are checked against the Boot 3.0 BOM in step 04.
+- Where Claude was wrong: did not foresee the codegen `PageInfo` mapping, the rest-assured BOM override and the
+  `LocalServerPort` deprecation; said the contract tests cover CORS (they do not); linked the 5.8 docs that are no
+  longer on docs.spring.io; first blamed the `ERROR` dispatch of `AuthorizationFilter` (off by default in 5.8) instead
+  of `ErrorPageSecurityFilter`.
+- Division of work: as planned; on request Claude also set the codegen `typeMapping` in `build.gradle`.
+- Time spent: about 5 h.
+
 ## Accepted API changes
 
 Every changed golden file of the contract tests, with the step, the reason and the date of the approval.
 
 | Step | Golden file | Change | Reason |
 | --- | --- | --- | --- |
+| 03 | `graphql/users/me-without-token.json` | `errors[0].message`: `com.netflix.graphql.dgs.exceptions.DgsInvalidInputArgumentException: Required header 'Authorization' was not provided` → `org.springframework.web.bind.MissingRequestHeaderException: Required request header 'Authorization' for method parameter type String is not present`; status, `path`, `errorType` unchanged | DGS 5 resolves `@RequestHeader` (`MeDatafetcher.getMe`) with the Spring MVC resolvers, and the default DGS error handler puts the exception class in `message`. Accepted on 2026-12-14: the class name is an implementation detail and changes again with DGS 6+ |
 
 ## Debts
 
@@ -213,7 +314,9 @@ Ideas collected during the migration steps, done on separate branches after step
 files change and the change goes to "Accepted API changes".
 
 - Remove the generated default user ("Using generated security password" in the startup log): the in-memory user of
-  `UserDetailsServiceAutoConfiguration` is not used by the JWT authentication.
+  `UserDetailsServiceAutoConfiguration` is not used by the JWT authentication. Logged at WARN since Boot 2.7
+  (step 03).
+- Contract test of the CORS preflight (`OPTIONS` with `Origin`): not covered by step 01, checked by hand in step 03.
 - Type the map in `GraphQLCustomizeExceptionHandler.errorsToMap` instead of the raw `List` (`[unchecked]` warning).
 - Stop leaking the GraphQL cursor into REST: `@JsonIgnore` on `getCursor()` of `ArticleData` and `CommentData`
   removes `"cursor": {"data": ...}` from REST articles and comments. API change; found in step 01.
