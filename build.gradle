@@ -2,7 +2,7 @@ plugins {
     id 'org.springframework.boot' version '2.7.18'
     id 'io.spring.dependency-management' version '1.0.15.RELEASE'
     id 'java'
-    id "com.netflix.dgs.codegen" version "5.0.6"
+    id "com.netflix.dgs.codegen" version "5.12.4"
     id "com.diffplug.spotless" version "6.25.0"
     id 'jacoco'
 }
@@ -91,4 +91,6 @@ tasks.named('clean') {
 tasks.named('generateJava') {
     schemaPaths = ["${projectDir}/src/main/resources/schema"] // List of directories containing schema files
     packageName = 'io.spring.graphql' // The package name to use to generate sources
+    // The datafetchers build the Relay PageInfo of graphql-java; codegen 5.0.6 mapped it by default, later versions do not
+    typeMapping = ["PageInfo": "graphql.relay.PageInfo"]
 }
