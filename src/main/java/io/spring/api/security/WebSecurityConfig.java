@@ -45,6 +45,7 @@ public class WebSecurityConfig {
         .sessionManagement(
             sessionManagement ->
                 sessionManagement.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+        .securityContext(securityContext -> securityContext.requireExplicitSave(true))
         .authorizeHttpRequests(
             authorizeHttpRequests ->
                 authorizeHttpRequests
