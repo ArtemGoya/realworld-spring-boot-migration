@@ -142,7 +142,7 @@ Branch `migrate/01-contract-tests`, started 2026-12-12, closed 2026-12-13, pull 
 
 ### Step 02: Java 11 → 17 (on Boot 2.6.3)
 
-Branch `migrate/02-java17`, started 2026-12-14, closed 2026-12-14, pull request #<n>, tag `step-02-java17`.
+Branch `migrate/02-java17`, started 2026-12-14, closed 2026-12-14, pull request #5, tag `step-02-java17`.
 
 **Before the change**
 
