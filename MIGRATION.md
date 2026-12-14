@@ -135,6 +135,33 @@ Branch `migrate/01-contract-tests`, started 2026-12-12, closed 2026-12-13, pull 
 - Division of work: as planned, except that Claude also wrote the REST list tests, handed over to save time.
 - Time spent: about 12 h.
 
+### Step 02: Java 11 → 17 (on Boot 2.6.3)
+
+Branch `migrate/02-java17`, started 2026-12-14.
+
+**Before the change**
+
+- Goal: build, tests and CI on Temurin 17 (local 17.0.21.1); Spring Boot stays on 2.6.3, which supports Java 17 since
+  2.5.5. Tests before the step: 158.
+- Applies to this project:
+  - Gradle 7.4 → 7.6.6, the last 7.6.x; it runs on Java 8–19 and is the line Boot 3 can still use
+    ([compatibility](https://docs.gradle.org/7.6.4/userguide/compatibility.html)) → `gradle/wrapper/`, `gradlew`,
+    `gradlew.bat`.
+  - Spotless 6.2.1 → 6.25.0: google-java-format on JDK 16+ without `--add-exports` works since plugin 6.7.0
+    ([CHANGES.md](https://github.com/diffplug/spotless/blob/main/plugin-gradle/CHANGES.md)); the google-java-format
+    version pinned explicitly → `build.gradle`.
+  - `sourceCompatibility`/`targetCompatibility = '11'` → Java toolchain 17 → `build.gradle`; JDK 17 in CI →
+    `.github/workflows/gradle.yml`.
+  - Strong encapsulation of JDK internals
+    ([JEP 403](https://openjdk.org/jeps/403)): no reflection into the JDK in `src`; libraries checked by the tests and
+    the startup.
+- Expected: no change in `src/main` (apart from a `spotlessApply`-only commit, if the new google-java-format asks for
+  one); contract tests pass without golden file changes; test count unchanged.
+- Risks: reformatting by the new google-java-format; `InaccessibleObjectException` from a library (MyBatis/OGNL,
+  DGS/Kotlin, Groovy of rest-assured 4.5.1) — `--add-opens` only with approval, as debt; new javac 17 warnings
+  (compared with step 00 via `-I migration/xlint.gradle`); the default JaCoCo version changes with Gradle, so coverage
+  may move slightly without a test change; Gradle 7.6 reports more deprecations ahead of 8.0.
+
 ## Accepted API changes
 
 Every changed golden file of the contract tests, with the step, the reason and the date of the approval.
