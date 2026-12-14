@@ -153,7 +153,8 @@ need Boot 3 itself (jakarta, Spring Framework 6).
 
 References: [Spring Boot 2.7 Release Notes](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-2.7-Release-Notes),
 [Spring Security without the WebSecurityConfigurerAdapter](https://spring.io/blog/2022/02/21/spring-security-without-the-websecurityconfigureradapter),
-[Spring Security 5.8: Preparing for 6.0](https://docs.spring.io/spring-security/reference/5.8/migration/index.html),
+[Spring Security 5.8: Preparing for 6.0](https://github.com/spring-projects/spring-security/blob/5.8.x/docs/modules/ROOT/pages/migration/index.adoc)
+(the 5.8 docs are no longer on docs.spring.io),
 [REST Assured changelog](https://github.com/rest-assured/rest-assured/blob/master/changelog.txt)
 
 ## Step 04: Spring Boot 2.7 → 3.0

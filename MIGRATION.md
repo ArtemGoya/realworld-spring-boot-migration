@@ -226,7 +226,7 @@ Branch `migrate/03-boot2.7`, started 2026-12-14.
     ([blog](https://spring.io/blog/2022/02/21/spring-security-without-the-websecurityconfigureradapter)) →
     `SecurityFilterChain` bean in `WebSecurityConfig`.
   - Spring Security 5.7.11 → 5.8.x, then "Preparing for 6.0"
-    ([guide](https://docs.spring.io/spring-security/reference/5.8/migration/index.html)): `authorizeHttpRequests`
+    ([guide](https://github.com/spring-projects/spring-security/blob/5.8.x/docs/modules/ROOT/pages/migration/index.adoc)): `authorizeHttpRequests`
     with all dispatcher types, `requestMatchers`, explicit save of the `SecurityContext` → `WebSecurityConfig`. Not
     applicable: CSRF (off), method security (not used), `@EnableWebSecurity` without `@Configuration` (both present).
 - Expected: no golden file changes in REST; test count 158; no new deprecation warnings
