@@ -205,7 +205,7 @@ Branch `migrate/02-java17`, started 2026-12-14, closed 2026-12-14, pull request 
 
 ### Step 03: Spring Boot 2.6.3 → 2.7.18
 
-Branch `migrate/03-boot2.7`, started 2026-12-14, closed 2026-12-14, tag `step-03-boot2.7`.
+Branch `migrate/03-boot2.7`, started 2026-12-14, closed 2026-12-14, pull request #6, tag `step-03-boot2.7`.
 
 **Before the change**
 
