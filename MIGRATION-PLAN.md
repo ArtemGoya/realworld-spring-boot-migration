@@ -15,7 +15,7 @@ There is no long-lived migration branch.
 | --- | --- | --- | --- | --- |
 | 00 | Preparation and runtime baseline (Java 11, Boot 2.6.3) | done | `migrate/00-baseline` | `step-00-baseline` |
 | 01 | Contract tests of the REST and GraphQL API (Java 11, Boot 2.6.3, tests only) | done | `migrate/01-contract-tests` | `step-01-contract-tests` |
-| 02 | Java 11 → 17 (on Boot 2.6.3) | todo | `migrate/02-java17` | `step-02-java17` |
+| 02 | Java 11 → 17 (on Boot 2.6.3) | done | `migrate/02-java17` | `step-02-java17` |
 | 03 | Boot 2.6.3 → 2.7.18 | todo | `migrate/03-boot2.7` | `step-03-boot2.7` |
 | 04 | Boot 2.7 → 3.0 | todo | `migrate/04-boot3.0` | `step-04-boot3.0` |
 | 05 | Boot 3.0 → 3.5 (minor by minor) | todo | `migrate/05-boot3.5` | `step-05-boot3.5` |
@@ -112,12 +112,14 @@ Tests only: no version bump and no change in `src/main`. Details and results: "S
 
 ## Step 02: Java 11 → 17 (on Boot 2.6.3)
 
-- [ ] `sourceCompatibility = '11'` replaced with `java { toolchain { languageVersion = JavaLanguageVersion.of(17) } }`
-- [ ] Gradle wrapper 7.4 → latest 7.6.x (Boot 3 needs it later anyway)
-- [ ] Spotless and google-java-format bumped to versions that run on JDK 17; reformatting caused by the new
+Details and results: "Step 02" in `MIGRATION.md`.
+
+- [x] `sourceCompatibility = '11'` replaced with `java { toolchain { languageVersion = JavaLanguageVersion.of(17) } }`
+- [x] Gradle wrapper 7.4 → latest 7.6.x (Boot 3 needs it later anyway)
+- [x] Spotless and google-java-format bumped to versions that run on JDK 17; reformatting caused by the new
       google-java-format, if any, committed separately (`spotlessApply` only, no other change)
-- [ ] CI uses JDK 17
-- [ ] No `InaccessibleObjectException` at runtime (strong encapsulation of JDK internals, JEP 403)
+- [x] CI uses JDK 17
+- [x] No `InaccessibleObjectException` at runtime (strong encapsulation of JDK internals, JEP 403)
 
 References: [Oracle JDK Migration Guide](https://docs.oracle.com/en/java/javase/25/migrate/),
 [Gradle compatibility matrix](https://docs.gradle.org/current/userguide/compatibility.html)

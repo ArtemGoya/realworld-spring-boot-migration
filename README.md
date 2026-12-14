@@ -22,11 +22,12 @@ of a production service would be done:
 
 | | Start | Now | Target |
 | --- | --- | --- | --- |
-| Java | 11 | 11 | 25 |
+| Java | 11 | 17 | 25 |
 | Spring Boot | 2.6.3 | 2.6.3 | 4.x |
 
-**Status:** step 01 (contract tests of the REST and GraphQL API: 83 tests, golden files in
-`src/test/resources/contract/`) done; next: step 02 (Java 11 → 17). Plan and status: [MIGRATION-PLAN.md](MIGRATION-PLAN.md).
+**Status:** step 02 (Java 11 → 17 on Spring Boot 2.6.3) done; the API is guarded by 83 contract tests (step 01,
+golden files in `src/test/resources/contract/`); next: step 03 (Spring Boot 2.6.3 → 2.7.18). Plan and status:
+[MIGRATION-PLAN.md](MIGRATION-PLAN.md).
 Log: [MIGRATION.md](MIGRATION.md).
 
 To run the current state you need the JDK version from the "Now" column: `./gradlew bootRun`, then
@@ -79,6 +80,8 @@ The secret key is stored in `application.properties`.
 It uses a ~~H2 in-memory database~~ sqlite database (for easy local test without losing test data after every restart), can be changed easily in the `application.properties` for any other database.
 
 # Getting started
+
+> **Note (this project):** the current step needs Java 17 (see "About this project" above).
 
 You'll need Java 11 installed.
 

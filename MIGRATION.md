@@ -65,6 +65,11 @@ One line per decision with its reason; extended during the steps.
   all lines) change with every DGS version and are excluded from the JaCoCo report.
 - **OpenRewrite only for the mechanical part of single steps**, one recipe per commit and the result reviewed; never
   for the whole migration.
+- **Gradle never downloads a JDK** (`org.gradle.java.installations.auto-download=false`): the build fails if the
+  toolchain JDK is missing instead of fetching one from any vendor, so locally and in CI it runs on the same Temurin
+  (step 02).
+- **The google-java-format version is pinned**, so a Spotless bump never reformats the code silently; a new version is
+  a separate `spotlessApply`-only commit (step 02).
 - **Runtime measured in proportion:** a quick check at every step, a full measurement only in steps 00, 10 and 11; no
   load test.
 
@@ -134,6 +139,59 @@ Branch `migrate/01-contract-tests`, started 2026-12-12, closed 2026-12-13, pull 
 - Where Claude was wrong: assumed REST comments and the feed are ordered; did not foresee the cursor in REST.
 - Division of work: as planned, except that Claude also wrote the REST list tests, handed over to save time.
 - Time spent: about 12 h.
+
+### Step 02: Java 11 → 17 (on Boot 2.6.3)
+
+Branch `migrate/02-java17`, started 2026-12-14, closed 2026-12-14, pull request #5, tag `step-02-java17`.
+
+**Before the change**
+
+- Goal: build, tests and CI on Temurin 17 (local 17.0.21.1); Spring Boot stays on 2.6.3, which supports Java 17 since
+  2.5.5. Tests before the step: 158.
+- Applies to this project:
+  - Gradle 7.4 → 7.6.6, the last 7.6.x; it runs on Java 8–19 and is the line Boot 3 can still use
+    ([compatibility](https://docs.gradle.org/7.6.4/userguide/compatibility.html)) → `gradle/wrapper/`, `gradlew`,
+    `gradlew.bat`.
+  - Spotless 6.2.1 → 6.25.0: google-java-format on JDK 16+ without `--add-exports` works since plugin 6.7.0
+    ([CHANGES.md](https://github.com/diffplug/spotless/blob/main/plugin-gradle/CHANGES.md)); the google-java-format
+    version pinned explicitly → `build.gradle`.
+  - `sourceCompatibility`/`targetCompatibility = '11'` → Java toolchain 17 → `build.gradle`; JDK 17 in CI →
+    `.github/workflows/gradle.yml`.
+  - Strong encapsulation of JDK internals
+    ([JEP 403](https://openjdk.org/jeps/403)): no reflection into the JDK in `src`; libraries checked by the tests and
+    the startup.
+- Expected: no change in `src/main` (apart from a `spotlessApply`-only commit, if the new google-java-format asks for
+  one); contract tests pass without golden file changes; test count unchanged.
+- Risks: reformatting by the new google-java-format; `InaccessibleObjectException` from a library (MyBatis/OGNL,
+  DGS/Kotlin, Groovy of rest-assured 4.5.1) — `--add-opens` only with approval, as debt; new javac 17 warnings
+  (compared with step 00 via `-I migration/xlint.gradle`); the default JaCoCo version changes with Gradle, so coverage
+  may move slightly without a test change; Gradle 7.6 reports more deprecations ahead of 8.0.
+
+**After the change**
+
+- Problems:
+  - **`spotlessCheck` fails on JDK 17 with `IllegalAccessError`** (known from step 00): google-java-format uses javac
+    internals that `jdk.compiler` does not export ([JEP 403](https://openjdk.org/jeps/403)); Spotless passes the
+    exports itself since plugin 6.7.0. Fix: Spotless 6.25.0 and google-java-format pinned to 1.19.2, the default of
+    that Spotless version on JDK 11+. The jump from 1.13.0 reformatted nothing.
+  - **New Gradle warning "Java toolchain auto-provisioning enabled, but no java toolchain repositories declared"**
+    (removed in Gradle 8.0), caused by the new toolchain block: Gradle 7.6 would download a missing JDK from a built-in
+    repository ([toolchains](https://docs.gradle.org/7.6.6/userguide/toolchains.html#sec:provisioning)). Fix:
+    `org.gradle.java.installations.auto-download=false` in `gradle.properties` (see Key decisions).
+  - **New Gradle warning `GradleVersion.getNextMajor()`** (removed in Gradle 9.0), called by
+    `io.spring.dependency-management` 1.0.11 (`PlatformCategoryAttributeConfigurer.isGradle5`) when Spotless resolves
+    google-java-format. Comes with Gradle 7.6.6 (also on JDK 11), not with Java 17. The plugin is bumped together with
+    Boot 2.7.18: checked in step 03.
+- API changes: none (`git diff main -- src/` empty).
+- Quick runtime check (Temurin 17.0.21.1): tests 158 / 0 skipped (unchanged); coverage without the generated DGS
+  types: lines 91.2 % (1277 of 1400, computed from Missed/Lines in the Total row), instructions 74 % (unchanged, now
+  JaCoCo 0.8.8 from Gradle 7.6); jar 68.9 MiB (unchanged); image N/A (Docker API 1.24, as in step 00); startup log
+  clean, no `InaccessibleObjectException`, Flyway applies V1.
+- Compiler warnings (`-I migration/xlint.gradle`): the same two as in step 00, none new.
+- Debts: none.
+- Where Claude was wrong: the plan foresaw neither of the two new Gradle warnings.
+- Division of work: as planned (build changes by the developer, documentation by Claude).
+- Time spent: about 3 h.
 
 ## Accepted API changes
 
