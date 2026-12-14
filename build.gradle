@@ -70,6 +70,7 @@ dependencyManagement {
 ext {
     set('kotlin.version', '1.7.20')
     set('rest-assured.version', '5.3.2')
+    set('spring-security.version', '5.8.16')
 }
 
 tasks.named('test') {
