@@ -162,6 +162,13 @@ Branch `migrate/02-java17`, started 2026-12-14.
   (compared with step 00 via `-I migration/xlint.gradle`); the default JaCoCo version changes with Gradle, so coverage
   may move slightly without a test change; Gradle 7.6 reports more deprecations ahead of 8.0.
 
+**After the change**
+
+- New Gradle deprecation warnings:
+  - `GradleVersion.getNextMajor()` (removed in Gradle 9.0), called by `io.spring.dependency-management` 1.0.11
+    (`PlatformCategoryAttributeConfigurer.isGradle5`) when Spotless resolves google-java-format. Comes with Gradle
+    7.6.6 (also on JDK 11), not with Java 17. The plugin is bumped together with Boot 2.7.18: checked in step 03.
+
 ## Accepted API changes
 
 Every changed golden file of the contract tests, with the step, the reason and the date of the approval.
