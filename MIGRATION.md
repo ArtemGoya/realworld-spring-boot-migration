@@ -368,6 +368,51 @@ Branch `migrate/04-boot3.0`, started 2026-12-15, closed 2026-12-15, pull request
 - Division of work: as planned; on request Claude also wrote the init script `migration/rewrite.gradle`.
 - Time spent: about 3 h.
 
+### Step 05: Spring Boot 3.0.13 → 3.5.x
+
+Branch `migrate/05-boot3.5`, started 2026-12-15, closed <YYYY-MM-DD>, pull request <#n>, tag `step-05-boot3.5`.
+
+**Before the change**
+
+- Goal: Boot 3.5 on Java 17, one minor at a time (3.1 → 3.5), one commit per minor with the DGS major on the
+  graphql-java line of its BOM;
+  DGS 6 → 10 moves GraphQL onto Spring for GraphQL. jjwt 0.12 moved to step 07 (not forced by Boot 3.5). Tests before
+  the step: 158. Estimate: about 6–7 h.
+- Applies to this project (release notes
+  [3.1](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-3.1-Release-Notes),
+  [3.2](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-3.2-Release-Notes),
+  [3.3](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-3.3-Release-Notes),
+  [3.4](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-3.4-Release-Notes),
+  [3.5](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-3.5-Release-Notes),
+  [Upgrading to Spring Framework 6.x](https://github.com/spring-projects/spring-framework/wiki/Upgrading-to-Spring-Framework-6.x),
+  [DGS releases](https://github.com/Netflix/dgs-framework/releases)):
+  - Boot plugin 3.1.x … 3.5.x, `io.spring.dependency-management` to the version of each; Gradle 7.6.6 is enough
+    (3.4 and 3.5 need 7.6.4+) → `build.gradle`.
+  - DGS 7 → 10, paired with the Boot minors by graphql-java, not by the Boot version DGS is built on (DGS 7.6.0 and
+    8.0.0 are both built on Boot 3.0.8): 3.1 (20.8) → DGS 7.6.0 (20.6), 3.2 (21.5) → 8.x, 3.3 (22.3) → 9.x,
+    3.4 (22.4) → 10.0.x, 3.5 (24.3) → 10.6.0 (24.1), checked in the poms on Maven Central. Kotlin and graphql-java
+    against the Boot BOM, `mavenBom graphql-dgs-platform` kept only if still needed → `build.gradle`.
+  - DGS on Spring for GraphQL (DGS 9 default, DGS 10 only): asynchronous WebMvc handling, `SecurityContext` in
+    `MeDatafetcher`, `SecurityUtil`, `UserMutation`; error handling in `GraphQLCustomizeExceptionHandler`;
+    `@RequestHeader` in `MeDatafetcher` → `src/main/java/io/spring/graphql`.
+  - DGS codegen 5.12.4: newer versions may need Gradle 8 → stays for step 06 if so.
+  - Flyway 10 (Boot 3.3; Boot 3.2 still manages 9.22) and 11 (Boot 3.5): databases moved into separate modules; SQLite with `sqlite-jdbc` 3.36.0.3
+    → `build.gradle`, `db/migration`.
+  - Spring Framework 6.1 drops parameter names from the local variable table: the Boot Gradle plugin adds
+    `-parameters`, so only verified (mappers, `@PathVariable`, `@RequestParam`, `@InputArgument`).
+  - `@MockBean` deprecated in Boot 3.4 → `@MockitoBean` in 9 classes of `src/test/java/io/spring/api` (OpenRewrite
+    `ReplaceMockBeanAndSpyBean`).
+  - Spring Security 6.1–6.5: request matchers in `WebSecurityConfig` checked for deprecations.
+  - MyBatis starter 3.0.3+ (Boot 3.2+); `rest-assured.version` override removed once the Boot BOM manages 5.3.2+.
+- Expected: REST golden files unchanged; GraphQL error golden files may change with DGS 9/10 (`me-without-token`,
+  `message`, `errorType`), each one proposed for acceptance; the `HandlerMappingIntrospector` warning from step 04 gone
+  from 3.1; test count 158.
+- Risks: the `SecurityContext` lost in GraphQL resolvers after the switch to Spring for GraphQL (authenticated
+  mutations fail); `GraphQLCustomizeExceptionHandler` no longer used (422-style GraphQL errors change); the Boot BOM
+  downgrades Kotlin below the DGS version (as in step 03; DGS 10.0.0 is built on Kotlin 2.1.0, Boot 3.4 manages
+  1.9.25); Flyway 10/11 does not support SQLite from `flyway-core`
+  or the old `sqlite-jdbc`; DGS codegen tied to Gradle 8.
+
 ## Accepted API changes
 
 Every changed golden file of the contract tests, with the step, the reason and the date of the approval.

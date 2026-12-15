@@ -198,15 +198,50 @@ References: [Spring Boot 3.0 Migration Guide](https://github.com/spring-projects
 
 ## Step 05: Spring Boot 3.0 → 3.5
 
-- [ ] One minor at a time (3.1 → 3.2 → 3.3 → 3.4 → 3.5), release notes read for each
+One branch and one pull request, one commit per minor (3.1 → 3.2 → 3.3 → 3.4 → 3.5): each holds the Boot bump, the
+DGS major on the graphql-java line of that minor's BOM and only what that minor forces, and `./gradlew clean test`
+passes after each. The quick
+runtime check, `spring-boot-properties-migrator` and the review are done once, on 3.5. A jump 3.0 → 3.5 would bring
+DGS 6 → 10 at once, the switch to Spring for GraphQL included, together with Flyway 10/11 and Spring Framework 6.1/6.2,
+so a failure would have several possible causes.
+
+- [ ] One minor at a time, release notes read for each ("Upgrading from …" and deprecations)
 - [ ] Gradle version supported by each target minor (Boot 3.4 and 3.5: 7.6.4+ or 8.4+, so the 7.6.x from step 02 still works)
-- [ ] Verified: all mapper parameters use `@Param`, all `@PathVariable`, `@RequestParam` and `@InputArgument` arguments are named; not affected by the Spring Framework 6.1 `-parameters` change
-- [ ] `@MockBean` → `@MockitoBean` (9 test classes)
-- [ ] DGS 6 → 10, one major at a time (DGS 8+ runs on Spring for GraphQL)
-- [ ] jjwt 0.11 → 0.12 as a separate commit (`parserBuilder()` / `setSigningKey` / `parseClaimsJws` → `parser().verifyWith(...)` / `parseSignedClaims(...)`)
-- [ ] Zero deprecation warnings on 3.5
+- [ ] DGS 6 → 10, one major per Boot minor, paired by graphql-java, not by the Boot version DGS is built on (DGS 7.6.0
+      and 8.0.0 are both built on Boot 3.0.8). From Maven Central: Boot 3.1 BOM graphql-java 20.8 → DGS 7.6.0 (20.6);
+      3.2 → 21.5 → DGS 8.x (8.7.1: 21.4, built on Boot 3.2.5); 3.3 → 22.3 → DGS 9.x (built on Boot 3.3);
+      3.4 → 22.4 → DGS 10.0.x (22.3); 3.5 → 24.3 → DGS 10.6.0 (24.1). After each bump: Kotlin checked with
+      `dependencyInsight --dependency kotlin-stdlib` (the Boot BOM must not downgrade the version DGS is built on, as in
+      step 03; DGS 10.0.0 is built on Kotlin 2.1.0, Boot 3.4 and 3.5 manage 1.9.25), and whether the
+      `mavenBom graphql-dgs-platform` is still needed
+- [ ] DGS on Spring for GraphQL (the default in DGS 9, the old engine removed in DGS 10): the `SecurityContext` still
+      reaches `MeDatafetcher`, `SecurityUtil` and `UserMutation` (Spring for GraphQL handles WebMvc requests
+      asynchronously; guarded by the contract tests with a token); `GraphQLCustomizeExceptionHandler` still used;
+      `@RequestHeader` in `MeDatafetcher`; `dgs.graphql.*` properties and `/graphiql`. Expected diffs in the GraphQL error
+      golden files (`me-without-token`, `message`, `errorType`) recorded and approved
+- [ ] DGS codegen 5.12.4 bumped only to a version that runs on Gradle 7.6; otherwise it stays for step 06 with the
+      reason recorded; generated code compared
+- [ ] Flyway 9 → 10 (Boot 3.3; Boot 3.2 still manages 9.22) → 11 (Boot 3.5): SQLite still supported by `flyway-core` (Flyway 10 moved databases into
+      separate modules) and working with `sqlite-jdbc` 3.36.0.3; V1 applied on a fresh database
+- [ ] `mybatis-spring-boot-starter` and `-test` 3.0.3+ (Boot 3.2+); `rest-assured.version` override removed once the Boot
+      BOM manages 5.3.2 or later
+- [ ] Verified: all mapper parameters use `@Param`, all `@PathVariable`, `@RequestParam` and `@InputArgument` arguments are
+      named; not affected by the Spring Framework 6.1 `-parameters` change (the Boot Gradle plugin adds `-parameters`
+      to `JavaCompile` anyway)
+- [ ] `@MockBean` → `@MockitoBean` (23 occurrences in 9 test classes) as a separate commit after Boot 3.4, where
+      `@MockBean` is deprecated (`@MockitoBean` since Spring Framework 6.2); OpenRewrite `ReplaceMockBeanAndSpyBean`
+      through `migration/rewrite.gradle`; mocks on the fields of the superclass `TestWithCurrentUser` checked
+- [ ] Spring Security 6.5: request matchers in `WebSecurityConfig` checked for deprecations (`AntPathRequestMatcher` and
+      `MvcRequestMatcher` → `PathPatternRequestMatcher`)
+- [ ] Startup warning `HandlerMappingIntrospector: Cache miss` from step 04 gone (Spring Security 6.1.6+)
+- [ ] `bootBuildImage` checked again on 3.5
+- [ ] Zero deprecation warnings on 3.5 (`-I migration/xlint.gradle`)
+
+jjwt 0.11 → 0.12 moved to step 07: Boot 3.5 does not force it, and step 07 decides on `jjwt-jackson` anyway.
 
 References: Spring Boot 3.1–3.5 release notes on the [Spring Boot wiki](https://github.com/spring-projects/spring-boot/wiki),
+[DGS releases](https://github.com/Netflix/dgs-framework/releases),
+[Flyway release notes](https://documentation.red-gate.com/fd/release-notes-for-flyway-engine-179732572.html),
 [OpenRewrite Spring Boot 3.x recipes](https://docs.openrewrite.org/recipes/java/spring/boot3)
 
 ## Step 06: Java 17 → 21 (on Boot 3.5)
@@ -233,6 +268,9 @@ References: Spring Boot 3.1–3.5 release notes on the [Spring Boot wiki](https:
       that `jjwt-jackson` brings, while Spring silently stops using them: dates and the 422 error shape change
 - [ ] `spring.jackson.deserialization.UNWRAP_ROOT_VALUE` still effective (wrapped request bodies accepted); contract tests pass without golden file changes
 - [ ] Decision on `jjwt-jackson` (keeps Jackson 2 on the classpath) logged in `MIGRATION.md`
+- [ ] jjwt 0.11 → 0.12 as a separate commit, before the decision on `jjwt-jackson` (moved from step 05):
+      `parserBuilder()` / `setSigningKey` / `parseClaimsJws` → `parser().verifyWith(...)` / `parseSignedClaims(...)`
+      in `DefaultJwtService`
 - [ ] DGS 11+, `mybatis-spring-boot-starter` 4.0.x
 - [ ] Any `spring-boot-starter-classic` / Jackson 2 shim is logged as debt with a plan to remove it
 
