@@ -17,7 +17,7 @@ There is no long-lived migration branch.
 | 01 | Contract tests of the REST and GraphQL API (Java 11, Boot 2.6.3, tests only) | done | `migrate/01-contract-tests` | `step-01-contract-tests` |
 | 02 | Java 11 → 17 (on Boot 2.6.3) | done | `migrate/02-java17` | `step-02-java17` |
 | 03 | Boot 2.6.3 → 2.7.18 | done | `migrate/03-boot2.7` | `step-03-boot2.7` |
-| 04 | Boot 2.7 → 3.0 | in progress | `migrate/04-boot3.0` | `step-04-boot3.0` |
+| 04 | Boot 2.7 → 3.0 | done | `migrate/04-boot3.0` | `step-04-boot3.0` |
 | 05 | Boot 3.0 → 3.5 (minor by minor) | todo | `migrate/05-boot3.5` | `step-05-boot3.5` |
 | 06 | Java 17 → 21 (on Boot 3.5) | todo | `migrate/06-java21` | `step-06-java21` |
 | 07 | Boot 3.5 → 4.0 | todo | `migrate/07-boot4.0` | `step-07-boot4.0` |
@@ -159,38 +159,37 @@ References: [Spring Boot 2.7 Release Notes](https://github.com/spring-projects/s
 
 ## Step 04: Spring Boot 2.7 → 3.0
 
-- [ ] Boot plugin 2.7.18 → 3.0.13 (last 3.0.x), `io.spring.dependency-management` 1.0.15 → 1.1.4 (the version Boot
+- [x] Boot plugin 2.7.18 → 3.0.13 (last 3.0.x), `io.spring.dependency-management` 1.0.15 → 1.1.4 (the version Boot
       3.0.13 uses); Gradle 7.6.6 stays (Boot 3.0 needs 7.5+)
-- [ ] `javax.validation` and `javax.servlet` → `jakarta.*` (20 files in `src/main`, none in `src/test`); `javax.crypto`
-      stays. OpenRewrite `org.openrewrite.java.migrate.jakarta.JavaxMigrationToJakarta` run through a temporary init
-      script (the rewrite plugin is not added to `build.gradle`), one commit, diff reviewed
-- [ ] DGS 5 → 6.0.5, the last 6.x (codegen stays on 5.12.4 unless DGS 6 needs a newer one);
+- [x] `javax.validation` and `javax.servlet` → `jakarta.*` (20 files in `src/main`, none in `src/test`); `javax.crypto`
+      stays. OpenRewrite `JavaxValidationMigrationToJakartaValidation` and `JavaxServletToJakartaServlet` run through
+      the init script `migration/rewrite.gradle` (the plugin is not added to `build.gradle`), one commit per recipe,
+      diff reviewed; the import order fixed in a separate `spotlessApply` commit
+- [x] DGS 5 → 6.0.5, the last 6.x (codegen stays on 5.12.4 unless DGS 6 needs a newer one);
       `GraphQLCustomizeExceptionHandler` and GraphQL auth errors checked. DGS 6.0.5 is still on graphql-java 19 (its BOM:
       `[19.5, 20)`, resolved to 19.11); the DGS `mavenBom` from step 03 stays, otherwise the Boot 3.0 BOM forces 19.5.
       graphql-java 20 comes with DGS 7 in step 05
-- [ ] `mybatis-spring-boot-starter` and `-test` 3.0.2, the last version built on Boot 3.0 (its parent pom checked); the
+- [x] `mybatis-spring-boot-starter` and `-test` 3.0.2, the last version built on Boot 3.0 (its parent pom checked); the
       current compatibility table lists 3.0.x for Boot 3.2+, so 3.0.3+ comes in step 05
-- [ ] Spring Security 6.0 from the Boot BOM (6.0.8): the `spring-security.version` override from step 03 removed; the
+- [x] Spring Security 6.0 from the Boot BOM (6.0.8): the `spring-security.version` override from step 03 removed; the
       code is already on the 6.0 API (step 03). The `/error` rule stays: Boot 3.0 drops `ErrorPageSecurityFilter`, but
       `shouldFilterAllDispatcherTypes(true)` still authorizes the `ERROR` dispatch; the 403 responses keep their JSON body
-- [ ] The other version overrides from step 03 checked against the Boot 3.0.13 BOM with `dependencyInsight`:
+- [x] The other version overrides from step 03 checked against the Boot 3.0.13 BOM with `dependencyInsight`:
       `kotlin.version` removed, because DGS 6.0.5 requires Kotlin 1.7.22, the version of the Boot 3.0.13 BOM (the
       override 1.7.20 would downgrade it);
       `rest-assured.version` 5.3.2 kept, because Boot 3.0.13 manages 5.2.1 (removed in step 05); explicit `sqlite-jdbc`
       3.36.0.3 unchanged
-- [ ] `CustomizeExceptionHandler`: `ResponseEntityExceptionHandler` overrides take `HttpStatusCode` (Spring Framework 6)
-- [ ] Problem details: Spring Framework 6 `ResponseEntityExceptionHandler` answers `HttpMessageNotReadableException` with
-      a `ProblemDetail` body instead of an empty one (status 400 unchanged). Expected diffs in
-      `rest/errors/login-with-malformed-body.json` and `rest/errors/register-without-root-object.json`; proposed: accept
-      (`MIGRATION.md` entry, explicit approval). Other framework errors (405, 415, missing parameter) change the same
-      way and have no contract test
-- [ ] Trailing slash matching is off: the contract test for `GET /articles/` fails as expected (200 → 404); proposed:
-      accept (golden file updated, `MIGRATION.md` entry), because `setUseTrailingSlashMatch(true)` is deprecated in 6.0
-      and removed in Spring Framework 7 (step 07)
-- [ ] GraphQL error golden files (`me-without-token`, `errorType: INTERNAL`, `locations`) compared after DGS 6; every
-      diff recorded and approved
-- [ ] `spring-boot-properties-migrator` added for this step, no warnings, then removed
-- [ ] `bootBuildImage` checked: Boot 3.0 still calls Docker API v1.24, so N/A is expected
+- [x] `CustomizeExceptionHandler`: `ResponseEntityExceptionHandler` overrides take `HttpStatusCode` (Spring Framework 6)
+- [x] Problem details: Spring Framework 6 `ResponseEntityExceptionHandler` answers `HttpMessageNotReadableException` with
+      a `ProblemDetail` body instead of an empty one (status 400 unchanged). The diffs in
+      `rest/errors/login-with-malformed-body.json` and `rest/errors/register-without-root-object.json` accepted
+      (`MIGRATION.md` entry, explicit approval). 415 changes the same way (checked by hand) and has no contract test
+- [x] Trailing slash matching is off: the contract test for `GET /articles/` fails as expected (200 → 404); accepted
+      (golden file updated, `MIGRATION.md` entry), because `setUseTrailingSlashMatch(true)` is deprecated in 6.0 and
+      removed in Spring Framework 7 (step 07)
+- [x] GraphQL error golden files (`me-without-token`, `errorType: INTERNAL`, `locations`) compared after DGS 6: no diffs
+- [x] `spring-boot-properties-migrator` added for this step, no warnings, then removed
+- [x] `bootBuildImage` checked: Boot 3.0 still calls Docker API v1.24, N/A
 
 References: [Spring Boot 3.0 Migration Guide](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-3.0-Migration-Guide),
 [Upgrading to Spring Framework 6.x](https://github.com/spring-projects/spring-framework/wiki/Upgrading-to-Spring-Framework-6.x),
