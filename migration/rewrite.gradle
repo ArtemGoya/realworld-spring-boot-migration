@@ -1,0 +1,22 @@
+// Gradle init script: runs one OpenRewrite recipe without adding the plugin to build.gradle.
+// Usage: ./gradlew --init-script migration/rewrite.gradle rewriteRun -x compileJava -x compileTestJava \
+//          -Drewrite.activeRecipe=<recipe name>
+// -x compileJava -x compileTestJava: right after a version bump the code does not compile yet.
+// Plugin 7.38.0 and rewrite-migrate-java 3.41.0 are both built on rewrite 8.88.0 (plugin 7.40+ points to
+// a rewrite-bom that was not on Maven Central on 2026-12-15).
+initscript {
+  repositories {
+    mavenCentral()
+    maven { url "https://plugins.gradle.org/m2" }
+  }
+  dependencies {
+    classpath("org.openrewrite:plugin:7.38.0")
+  }
+}
+
+rootProject {
+  plugins.apply(org.openrewrite.gradle.RewritePlugin)
+  dependencies {
+    rewrite("org.openrewrite.recipe:rewrite-migrate-java:3.41.0")
+  }
+}
