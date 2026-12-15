@@ -79,6 +79,9 @@ One line per decision with its reason; extended during the steps.
 - **The DGS BOM `graphql-dgs-platform` is imported with `mavenBom`** of the dependency management plugin: since Boot 2.7
   the Boot BOM manages graphql-java too, and its version (18.5) would replace the one DGS is built on (19.11). A
   Gradle `platform(...)` does not help, because the plugin's resolution rule wins over its constraints (step 03).
+  Removed in step 05 with DGS 8.7.1 on Boot 3.2: its BOM accepts graphql-java `[21.4, 21.5]` and the Boot 3.2.12 BOM
+  gives 21.5, so there is no conflict left; the runtime classpath with and without it compared, only insignificant downgrades. If a
+  later DGS needs another graphql-java than the Boot BOM, the import comes back.
 - **Kotlin follows DGS, not the Boot BOM** (`kotlin.version` 1.7.20): DGS is written in Kotlin and 5.6.2 is built on
   1.7.20, the Boot 2.7 BOM gives 1.6.21 and the DGS BOM does not manage Kotlin. The project has no Kotlin code (step 03).
   From step 04 the Boot BOM gives the version DGS needs (1.7.22 for DGS 6.0.5), so the override is gone.
