@@ -3,7 +3,10 @@
   "body" : {
     "errors" : [ {
       "message" : "java.lang.IllegalArgumentException: first 和 last 必须只存在一个",
-      "locations" : [ ],
+      "locations" : [ {
+        "line" : 1,
+        "column" : 9
+      } ],
       "path" : [ "articles" ],
       "extensions" : {
         "errorType" : "INTERNAL"

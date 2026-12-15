@@ -3,7 +3,6 @@
   "body" : {
     "errors" : [ {
       "message" : "createArticle.newArticleParam.title: can't be empty",
-      "locations" : [ ],
       "path" : [ "createArticle" ],
       "extensions" : {
         "title" : [ "can't be empty" ],

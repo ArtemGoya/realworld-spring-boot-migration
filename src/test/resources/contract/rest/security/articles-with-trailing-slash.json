@@ -1,9 +1,10 @@
 {
   "status" : 404,
   "body" : {
-    "timestamp" : "<timestamp>",
+    "type" : "about:blank",
+    "title" : "Not Found",
     "status" : 404,
-    "error" : "Not Found",
-    "path" : "/articles/"
+    "detail" : "No static resource articles.",
+    "instance" : "/articles/"
   }
 }
