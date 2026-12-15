@@ -10,21 +10,22 @@ import com.fasterxml.jackson.databind.node.NullNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.databind.node.TextNode;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import org.json.JSONException;
 import org.skyscreamer.jsonassert.JSONAssert;
+import org.skyscreamer.jsonassert.JSONCompare;
 import org.skyscreamer.jsonassert.JSONCompareMode;
 
 /**
  * Compares a normalized response with its golden file in {@code src/test/resources/contract/}.
  *
  * <p>A golden file holds the status and the body: {@code {"status": 422, "body": {...}}}. With the
- * environment variable {@code CONTRACT_RECORD=true} the response is written to the golden file and
- * the test fails, so that record mode can never pass. Without it a missing golden file is a
- * failure. Golden files are recorded and reviewed by the developer only.
+ * environment variable {@code CONTRACT_RECORD=true} the response is written to the golden file only
+ * when the file is missing or does not match it ({@code STRICT}), so a matching file keeps its
+ * bytes and line endings; the test fails either way, so that record mode can never pass. Without it
+ * a missing golden file is a failure. Golden files are recorded and reviewed by the developer only.
  */
 public final class GoldenFiles {
 
@@ -48,8 +49,17 @@ public final class GoldenFiles {
     String actual = toJson(envelope(status, body));
     Path file = ROOT.resolve(name + ".json");
     if (isRecordMode()) {
-      write(file, actual);
-      fail("Recorded " + file + ": review it, then run again without " + RECORD_VARIABLE);
+      try {
+        if (!Files.exists(file)
+            || JSONCompare.compareJSON(read(file), actual, JSONCompareMode.STRICT).failed()) {
+          write(file, actual);
+          fail("Recorded " + file + ": review it, then run again without " + RECORD_VARIABLE);
+        } else {
+          fail("Unchanged " + file);
+        }
+      } catch (JSONException e) {
+        throw new IllegalStateException("Invalid JSON in " + file, e);
+      }
     }
     if (!Files.exists(file)) {
       fail("No golden file " + file + ": record it with " + RECORD_VARIABLE + "=true");
@@ -108,7 +118,7 @@ public final class GoldenFiles {
   private static void write(Path file, String content) {
     try {
       Files.createDirectories(file.getParent());
-      Files.write(file, content.getBytes(StandardCharsets.UTF_8));
+      Files.writeString(file, content);
     } catch (IOException e) {
       throw new IllegalStateException("Cannot write " + file, e);
     }
