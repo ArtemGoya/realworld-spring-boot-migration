@@ -80,6 +80,7 @@ One line per decision with its reason; extended during the steps.
   Gradle `platform(...)` does not help, because the plugin's resolution rule wins over its constraints (step 03).
 - **Kotlin follows DGS, not the Boot BOM** (`kotlin.version` 1.7.20): DGS is written in Kotlin and 5.6.2 is built on
   1.7.20, the Boot 2.7 BOM gives 1.6.21 and the DGS BOM does not manage Kotlin. The project has no Kotlin code (step 03).
+  From step 04 the Boot BOM gives the version DGS needs (1.7.22 for DGS 6.0.5), so the override is gone.
 - **Runtime measured in proportion:** a quick check at every step, a full measurement only in steps 00, 10 and 11; no
   load test.
 
@@ -220,7 +221,7 @@ Branch `migrate/03-boot2.7`, started 2026-12-14, closed 2026-12-14, pull request
   - MyBatis starter 2.3.2, DGS 5.6.2 (last lines for Boot 2), DGS codegen bump if it runs on Gradle 7.6,
     rest-assured 5.x (`spring-mock-mvc` supports Spring 5 and 6 since 5.1.0,
     [changelog](https://github.com/rest-assured/rest-assured/blob/master/changelog.txt)) → `build.gradle`.
-  - `DataFetcherExceptionHandler.onException` is deprecated in graphql-java and gone in 20 (DGS 6+) →
+  - `DataFetcherExceptionHandler.onException` is deprecated in graphql-java and gone in 20 (DGS 7+) →
     `GraphQLCustomizeExceptionHandler`.
   - `WebSecurityConfigurerAdapter` is deprecated in Spring Security 5.7
     ([blog](https://spring.io/blog/2022/02/21/spring-security-without-the-websecurityconfigureradapter)) →
@@ -292,6 +293,38 @@ Branch `migrate/03-boot2.7`, started 2026-12-14, closed 2026-12-14, pull request
   of `ErrorPageSecurityFilter`.
 - Division of work: as planned; on request Claude also set the codegen `typeMapping` in `build.gradle`.
 - Time spent: about 5 h.
+
+### Step 04: Spring Boot 2.7.18 → 3.0.13
+
+Branch `migrate/04-boot3.0`, started 2026-12-15.
+
+**Before the change**
+
+- Goal: Boot 3.0.13 on Java 17: jakarta, Spring Framework 6, Spring Security 6.0, DGS 6, MyBatis 3. Everything that did
+  not need Boot 3 was done in step 03. Tests before the step: 158. Estimate: about 6 h.
+- Applies to this project
+  ([Boot 3.0 Migration Guide](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-3.0-Migration-Guide),
+  [Upgrading to Spring Framework 6.x](https://github.com/spring-projects/spring-framework/wiki/Upgrading-to-Spring-Framework-6.x)):
+  - Boot plugin 3.0.13, `io.spring.dependency-management` 1.1.4; Gradle 7.6.6 is enough (7.5+) → `build.gradle`.
+  - Jakarta EE 10: `javax.validation` and `javax.servlet` → `jakarta.*` in 19 files of `src/main` (OpenRewrite
+    `JavaxMigrationToJakarta`); `javax.crypto` in `DefaultJwtService` stays.
+  - `ResponseEntityExceptionHandler` methods take `HttpStatusCode` → `CustomizeExceptionHandler.handleMethodArgumentNotValid`.
+  - `ResponseEntityExceptionHandler` answers `HttpMessageNotReadableException` with a `ProblemDetail` body (RFC 7807)
+    instead of an empty one
+    ([source, 6.0.23](https://github.com/spring-projects/spring-framework/blob/v6.0.23/spring-webmvc/src/main/java/org/springframework/web/servlet/mvc/method/annotation/ResponseEntityExceptionHandler.java))
+    → 2 golden files in `rest/errors/`.
+  - Trailing slash matching off by default → `GET /articles/` (`SecurityContractTest`).
+  - The Boot 3.0.13 BOM against the step 03 overrides: Spring Security 6.0.8 (override removed); Kotlin 1.7.22, the
+    version DGS 6.0.5 requires (override 1.7.20 removed, it would downgrade); rest-assured 5.2.1 (lower than our 5.3.2,
+    so the override stays); graphql-java 19.5 (DGS 6.0.5 asks for `[19.5, 20)` and gets 19.11 through its
+    `mavenBom`, which stays) → `build.gradle`.
+  - MyBatis starter 3.0.2 (the last one built on Boot 3.0) and DGS 6.0.5 (the last 6.x) → `build.gradle`.
+- Expected: compiles after the jakarta commit and the `HttpStatusCode` fix; golden file diffs in the 2 malformed body
+  errors (400 with a `ProblemDetail` body) and in `GET /articles/` (200 → 404), both proposed for acceptance; possibly
+  GraphQL error diffs; test count 158.
+- Risks: DGS 6 against the Boot BOM (as in step 03); default GraphQL errors change; the `ERROR`
+  dispatch without `ErrorPageSecurityFilter` loses the JSON body of 403/404; the OpenRewrite Gradle plugin may not run
+  on Gradle 7.6 (fallback: IntelliJ "Migrate Packages and Classes → Java EE to Jakarta EE").
 
 ## Accepted API changes
 
