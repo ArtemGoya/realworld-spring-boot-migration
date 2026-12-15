@@ -161,7 +161,7 @@ References: [Spring Boot 2.7 Release Notes](https://github.com/spring-projects/s
 
 - [ ] Boot plugin 2.7.18 → 3.0.13 (last 3.0.x), `io.spring.dependency-management` 1.0.15 → 1.1.4 (the version Boot
       3.0.13 uses); Gradle 7.6.6 stays (Boot 3.0 needs 7.5+)
-- [ ] `javax.validation` and `javax.servlet` → `jakarta.*` (19 files in `src/main`, none in `src/test`); `javax.crypto`
+- [ ] `javax.validation` and `javax.servlet` → `jakarta.*` (20 files in `src/main`, none in `src/test`); `javax.crypto`
       stays. OpenRewrite `org.openrewrite.java.migrate.jakarta.JavaxMigrationToJakarta` run through a temporary init
       script (the rewrite plugin is not added to `build.gradle`), one commit, diff reviewed
 - [ ] DGS 5 → 6.0.5, the last 6.x (codegen stays on 5.12.4 unless DGS 6 needs a newer one);

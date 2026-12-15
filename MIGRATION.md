@@ -306,7 +306,7 @@ Branch `migrate/04-boot3.0`, started 2026-12-15.
   ([Boot 3.0 Migration Guide](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-3.0-Migration-Guide),
   [Upgrading to Spring Framework 6.x](https://github.com/spring-projects/spring-framework/wiki/Upgrading-to-Spring-Framework-6.x)):
   - Boot plugin 3.0.13, `io.spring.dependency-management` 1.1.4; Gradle 7.6.6 is enough (7.5+) → `build.gradle`.
-  - Jakarta EE 10: `javax.validation` and `javax.servlet` → `jakarta.*` in 19 files of `src/main` (OpenRewrite
+  - Jakarta EE 10: `javax.validation` and `javax.servlet` → `jakarta.*` in 20 files of `src/main` (OpenRewrite
     `JavaxMigrationToJakarta`); `javax.crypto` in `DefaultJwtService` stays.
   - `ResponseEntityExceptionHandler` methods take `HttpStatusCode` → `CustomizeExceptionHandler.handleMethodArgumentNotValid`.
   - `ResponseEntityExceptionHandler` answers `HttpMessageNotReadableException` with a `ProblemDetail` body (RFC 7807)
@@ -326,6 +326,24 @@ Branch `migrate/04-boot3.0`, started 2026-12-15.
   dispatch without `ErrorPageSecurityFilter` loses the JSON body of 403/404; the OpenRewrite Gradle plugin may not run
   on Gradle 7.6 (fallback: IntelliJ "Migrate Packages and Classes → Java EE to Jakarta EE").
 
+**After the change**
+
+- Problems:
+  - **Two malformed body errors got a JSON body** (`ErrorsContractTest`, 400 with `null` before): Spring Framework 6
+    answers `HttpMessageNotReadableException` with a `ProblemDetail` (`application/problem+json`). Accepted as an API
+    change (see Accepted API changes).
+  - **`GET /articles/` returns 404 instead of the article list** (`SecurityContractTest`): trailing slash matching is
+    off by default in Spring Framework 6
+    ([upgrading notes](https://github.com/spring-projects/spring-framework/wiki/Upgrading-to-Spring-Framework-6.x), "Web Applications").
+    Accepted as an API change.
+  - **New startup warning `HandlerMappingIntrospector: Cache miss for REQUEST dispatch`**: Spring Framework 6.0.14 caches
+    the lookups and warns when a caller does not use the cache
+    ([spring-framework#31588](https://github.com/spring-projects/spring-framework/issues/31588)); the caller is the
+    `MvcRequestMatcher` of Spring Security, which uses the cache only from 6.1.6
+    ([spring-security#14128](https://github.com/spring-projects/spring-security/issues/14128)), while Boot 3.0.13 has
+    6.0.8. Logged once, harmless; accepted on 2026-12-15, expected to disappear in step 05 (Boot 3.1+).
+- GraphQL: all 33 contract tests pass on DGS 6.0.5 without golden file changes.
+
 ## Accepted API changes
 
 Every changed golden file of the contract tests, with the step, the reason and the date of the approval.
@@ -333,6 +351,8 @@ Every changed golden file of the contract tests, with the step, the reason and t
 | Step | Golden file | Change | Reason |
 | --- | --- | --- | --- |
 | 03 | `graphql/users/me-without-token.json` | `errors[0].message`: `com.netflix.graphql.dgs.exceptions.DgsInvalidInputArgumentException: Required header 'Authorization' was not provided` → `org.springframework.web.bind.MissingRequestHeaderException: Required request header 'Authorization' for method parameter type String is not present`; status, `path`, `errorType` unchanged | DGS 5 resolves `@RequestHeader` (`MeDatafetcher.getMe`) with the Spring MVC resolvers, and the default DGS error handler puts the exception class in `message`. Accepted on 2026-12-14: the class name is an implementation detail and changes again with DGS 6+ |
+| 04 | `rest/errors/login-with-malformed-body.json`, `rest/errors/register-without-root-object.json` | status 400 unchanged; body `null` → `ProblemDetail` `{"type": "about:blank", "title": "Bad Request", "status": 400, "detail": "Failed to read request", "instance": <request path>}`; `Content-Type` `application/problem+json` | Spring Framework 6 `ResponseEntityExceptionHandler.handleHttpMessageNotReadable` creates a `ProblemDetail` body (RFC 7807). Accepted on 2026-12-15: the body was empty before, so no client could rely on it, and keeping it empty would mean overriding the framework default for a part of the errors only. Other framework errors (405, 415) change the same way and have no contract test |
+| 04 | `rest/security/articles-with-trailing-slash.json` | `GET /articles/`: 200 with the article list → 404 with the Boot error body (`timestamp`, `status`, `error`, `path`) | Trailing slash matching is off by default in Spring Framework 6. Accepted on 2026-12-15: the RealWorld spec has no trailing slash, and `setUseTrailingSlashMatch(true)` is deprecated in 6.0 and removed in Spring Framework 7 (step 07) |
 
 ## Debts
 
