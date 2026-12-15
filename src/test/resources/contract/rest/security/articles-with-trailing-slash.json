@@ -1,27 +1,9 @@
 {
-  "status" : 200,
+  "status" : 404,
   "body" : {
-    "articles" : [ {
-      "id" : "<id>",
-      "slug" : "trailing-slash",
-      "title" : "Trailing Slash",
-      "description" : "description",
-      "body" : "body",
-      "favorited" : false,
-      "favoritesCount" : 0,
-      "createdAt" : "<timestamp>",
-      "updatedAt" : "<timestamp>",
-      "tagList" : [ "tag-1" ],
-      "cursor" : {
-        "data" : "<timestamp>"
-      },
-      "author" : {
-        "username" : "trailing-slash-author",
-        "bio" : "",
-        "image" : "https://static.productionready.io/images/smiley-cyrus.jpg",
-        "following" : false
-      }
-    } ],
-    "articlesCount" : 1
+    "timestamp" : "<timestamp>",
+    "status" : 404,
+    "error" : "Not Found",
+    "path" : "/articles/"
   }
 }
