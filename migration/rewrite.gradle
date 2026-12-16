@@ -3,7 +3,8 @@
 //          -Drewrite.activeRecipe=<recipe name>
 // -x compileJava -x compileTestJava: right after a version bump the code does not compile yet.
 // Plugin 7.38.0 and rewrite-migrate-java 3.41.0 are both built on rewrite 8.88.0 (plugin 7.40+ points to
-// a rewrite-bom that was not on Maven Central on 2026-12-15).
+// a rewrite-bom that was not on Maven Central on 2026-12-15). rewrite-spring 6.36.1 is built on rewrite 8.88.0 too
+// (step 05: org.openrewrite.java.spring.boot4.ReplaceMockBeanAndSpyBean).
 initscript {
   repositories {
     mavenCentral()
@@ -18,5 +19,6 @@ rootProject {
   plugins.apply(org.openrewrite.gradle.RewritePlugin)
   dependencies {
     rewrite("org.openrewrite.recipe:rewrite-migrate-java:3.41.0")
+    rewrite("org.openrewrite.recipe:rewrite-spring:6.36.1")
   }
 }
