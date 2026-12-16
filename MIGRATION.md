@@ -97,6 +97,9 @@ One line per decision with its reason; extended during the steps.
   would be a CI gate from step 00, and the plugin's Docker API problem in steps 00–04 would have forced a
   `Dockerfile` or Jib from the start; SQLite inside a container would be replaced by an external database configured
   from outside (step 05).
+- **A tool bump never downgrades what the Boot BOM manages below the tool's own requirement:** DGS codegen stays on
+  7.0.3 on Boot 3.5, because every 8.x requires Kotlin 2.x and the Boot 3.5 BOM gives 1.9.25; 8.x comes with Boot 4.
+  The Gradle 9 deprecation it leaves is recorded until then (step 06).
 - **Runtime measured in proportion:** a quick check at every step, a full measurement only in steps 00, 10 and 11; no
   load test.
 
@@ -494,7 +497,7 @@ Branch `migrate/05-boot3.5`, started 2026-12-15, closed 2026-12-16, pull request
 
 ### Step 06: Java 17 → 21 (on Boot 3.5.16)
 
-Branch `migrate/06-java21`, started 2026-12-16, closed <YYYY-MM-DD>, pull request <#n>, tag `step-06-java21`.
+Branch `migrate/06-java21`, started 2026-12-16, closed 2026-12-16, pull request #9, tag `step-06-java21`.
 
 **Before the change**
 
@@ -528,6 +531,46 @@ Branch `migrate/06-java21`, started 2026-12-16, closed <YYYY-MM-DD>, pull reques
   `DgsConstants` (as in step 03); the Mockito agent and the JaCoCo agent together; Gradle 8 warnings from plugins
   (dependency management, codegen, Spotless) that only a plugin bump removes; `-XX:+EnableDynamicAgentLoading` only
   with approval, as debt.
+
+**After the change**
+
+- Problems:
+  - **`spotlessJava` fails on Gradle 8** ("uses this output of task ':compileJava' without declaring an explicit or
+    implicit dependency", also for `generateJava`, `test`, `processResources`): the Spotless target
+    `project.fileTree(project.rootDir)` includes `build/`, so Gradle sees Spotless reading the outputs of other tasks;
+    a warning in Gradle 7, an error in Gradle 8
+    ([validation problems](https://docs.gradle.org/8.14.9/userguide/validation_problems.html#implicit_dependency)).
+    Fix: `target 'src/**/*.java'`, not a `dependsOn`, which would only order the tasks.
+  - **The latest DGS codegen (8.9.0) brings a Kotlin downgrade**: its runtime library
+    `graphql-dgs-codegen-shared-core` requires `kotlin-stdlib` 2.2.0 and Jackson 2.22, the Boot 3.5 BOM resolves them
+    to 1.9.25 and 2.21 (checked with `dependencies`). The library is not used by the project or the generated types,
+    but a downgrade breaks the rule from step 05. All 8.x lines require Kotlin 2.0+, 7.0.3 is the last on 1.9.25. Fix:
+    codegen 7.0.3. It still uses the `Convention` type removed in Gradle 9 (found in the plugin bytecode: gone from
+    8.1.1), so codegen 8.x follows in step 07, when the Boot 4 BOM brings Kotlin 2.
+  - **Mockito attaches itself on JDK 21** ("Mockito is currently self-attaching…", "A Java agent has been loaded
+    dynamically"): JDK 21 warns about agents loaded at runtime and will disallow them
+    ([JEP 451](https://openjdk.org/jeps/451)). Fix: `mockito-core` as a `-javaagent` of the `test` task through a
+    `CommandLineArgumentProvider`, as the
+    [Mockito documentation](https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3)
+    recommends: the jar is a tracked input with a relative path, so the test task stays relocatable for the build
+    cache, which a plain `jvmArgs` string with the absolute path would prevent.
+- API changes: none (`git diff main -- src/test/resources/contract/` empty).
+- Quick runtime check (Temurin 21.0.13.1): tests 158 / 0 skipped (unchanged); coverage without the generated DGS
+  types: lines 89.2 % (1130 of 1267, computed from Missed/Lines in the Total row), instructions 89 % (unchanged); jar
+  56.5 MiB (unchanged); image 558 → 614 MB (`builder-noble-java-tiny`, Liberica JRE 21.0.13; the JRE layer is 208 MB,
+  the difference most likely comes from JRE 21, not checked); startup log as in step 05, Flyway 11.7.2 applies V1; the
+  container starts with a writable SQLite path. The JVM warning "Sharing is only supported for boot loader classes"
+  in the test log was already there on JDK 17 (most likely Mockito inline, which appends to the bootstrap class path).
+- Gradle warnings (`--warning-mode all`): only `Convention` from codegen 7.0.3 (removed in step 07). Compiler warnings
+  (`-I migration/xlint.gradle`): only the `[unchecked]` one from step 00.
+- Debts: none.
+- Where Claude was wrong: expected a Gradle 8 warning about `junit-platform-launcher` (none appeared); did not check
+  the Kotlin requirement of the newest codegen before it was bumped; quoted a one-line Groovy `jvmArgs` as the Mockito
+  documentation, which shows Kotlin DSL and recommends a `CommandLineArgumentProvider`; said the Boot plugin sets
+  `BP_JVM_VERSION` from the toolchain (the buildpack reads the Java version from `MANIFEST.MF`).
+- Division of work: as planned. I made the Gradle, Spotless, codegen, toolchain and Mockito changes; Claude ran the
+  checks, compared the generated code, found the Kotlin downgrade and wrote the documentation.
+- Time spent: about 3 h.
 
 ## Accepted API changes
 
@@ -576,5 +619,7 @@ files change and the change goes to "Accepted API changes".
   container. Found in step 05.
 - Database for the container: the default `jdbc:sqlite:dev.db` cannot be written in the Paketo image (`/workspace`,
   non-root); a writable path or an external database set from outside (`SPRING_DATASOURCE_URL`). Found in step 05.
+- Explicit charset for the JWT secret: `secret.getBytes()` in `DefaultJwtService` uses the default charset (UTF-8
+  since JDK 18, before that Cp1252 on Windows); harmless while the secret is ASCII. Found in step 06.
 - Health probes: Spring Boot Actuator (`/actuator/health`, liveness and readiness) for running in containers. Found in
   step 05.

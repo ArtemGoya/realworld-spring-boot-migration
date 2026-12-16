@@ -22,12 +22,12 @@ of a production service would be done:
 
 | | Start | Now | Target |
 | --- | --- | --- | --- |
-| Java | 11 | 17 | 25 |
+| Java | 11 | 21 | 25 |
 | Spring Boot | 2.6.3 | 3.5.16 | 4.x |
 
-**Status:** step 05 (Spring Boot 3.0.13 → 3.5.16 one minor at a time, DGS 6 → 10 on Spring for GraphQL) done;
+**Status:** step 06 (Java 17 → 21 on Spring Boot 3.5.16, Gradle 7.6 → 8.14) done;
 the API is guarded by 83 contract tests (step 01, golden files in `src/test/resources/contract/`; every accepted change
-is listed in the migration log); next: step 06 (Java 17 → 21). Plan and status:
+is listed in the migration log); next: step 07 (Spring Boot 3.5 → 4.0). Plan and status:
 [MIGRATION-PLAN.md](MIGRATION-PLAN.md).
 Log: [MIGRATION.md](MIGRATION.md).
 
