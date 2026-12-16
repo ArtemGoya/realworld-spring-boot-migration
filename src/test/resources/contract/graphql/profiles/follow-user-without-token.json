@@ -3,7 +3,10 @@
   "body" : {
     "errors" : [ {
       "message" : "io.spring.graphql.exception.AuthenticationException: null",
-      "locations" : [ ],
+      "locations" : [ {
+        "line" : 2,
+        "column" : 3
+      } ],
       "path" : [ "followUser" ],
       "extensions" : {
         "errorType" : "INTERNAL"

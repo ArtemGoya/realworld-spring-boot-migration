@@ -3,7 +3,10 @@
   "body" : {
     "errors" : [ {
       "message" : "io.spring.api.exception.ResourceNotFoundException: null",
-      "locations" : [ ],
+      "locations" : [ {
+        "line" : 2,
+        "column" : 3
+      } ],
       "path" : [ "profile" ],
       "extensions" : {
         "errorType" : "INTERNAL"

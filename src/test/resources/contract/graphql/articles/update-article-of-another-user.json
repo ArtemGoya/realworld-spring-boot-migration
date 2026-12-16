@@ -3,7 +3,10 @@
   "body" : {
     "errors" : [ {
       "message" : "io.spring.api.exception.NoAuthorizationException: null",
-      "locations" : [ ],
+      "locations" : [ {
+        "line" : 2,
+        "column" : 3
+      } ],
       "path" : [ "updateArticle" ],
       "extensions" : {
         "errorType" : "INTERNAL"

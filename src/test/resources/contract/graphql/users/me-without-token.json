@@ -3,7 +3,10 @@
   "body" : {
     "errors" : [ {
       "message" : "org.springframework.web.bind.MissingRequestHeaderException: Required request header 'Authorization' for method parameter type String is not present",
-      "locations" : [ ],
+      "locations" : [ {
+        "line" : 1,
+        "column" : 9
+      } ],
       "path" : [ "me" ],
       "extensions" : {
         "errorType" : "INTERNAL"
