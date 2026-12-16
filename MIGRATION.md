@@ -85,6 +85,12 @@ One line per decision with its reason; extended during the steps.
 - **Kotlin follows DGS, not the Boot BOM** (`kotlin.version` 1.7.20): DGS is written in Kotlin and 5.6.2 is built on
   1.7.20, the Boot 2.7 BOM gives 1.6.21 and the DGS BOM does not manage Kotlin. The project has no Kotlin code (step 03).
   From step 04 the Boot BOM gives the version DGS needs (1.7.22 for DGS 6.0.5), so the override is gone.
+- **GraphQL reads its requests with its own JSON converter** (`io.spring.graphql.GraphQlConfig`): a copy of the
+  application's `ObjectMapper` with `UNWRAP_ROOT_VALUE` off, passed to `GraphQlHttpHandler`. REST needs the global
+  `spring.jackson.deserialization.UNWRAP_ROOT_VALUE=true` for its wrapped request bodies, GraphQL requests are not
+  wrapped. The copy keeps the Joda module and the rest of the Boot configuration. Removing the global setting and
+  unwrapping only the REST param classes would fix the cause, but it changes how all REST bodies are read, which no
+  version bump forces (step 05).
 - **Runtime measured in proportion:** a quick check at every step, a full measurement only in steps 00, 10 and 11; no
   load test.
 
@@ -415,6 +421,27 @@ Branch `migrate/05-boot3.5`, started 2026-12-15, closed <YYYY-MM-DD>, pull reque
   downgrades Kotlin below the DGS version (as in step 03; DGS 10.0.0 is built on Kotlin 2.1.0, Boot 3.4 manages
   1.9.25); Flyway 10/11 does not support SQLite from `flyway-core`
   or the old `sqlite-jdbc`; DGS codegen tied to Gradle 8.
+
+**After the change**
+
+- Problems:
+  - **Every GraphQL request answered 400 after the switch to the Spring for GraphQL starter** (all 33 GraphQL contract
+    tests; log: `HttpMessageNotReadableException: Root name ('variables') does not match expected
+    ('SerializableGraphQlRequest')`). DGS 9 still runs the old engine with `graphql-dgs-spring-boot-starter` (it logs
+    `LegacyStarterWarning`), DGS 10 removes it, so the starter was switched on DGS 9.2.2 in its own commit. The old
+    engine parsed the request body with its own `ObjectMapper`; Spring for GraphQL reads it with the Spring MVC message
+    converters, i.e. with the application's `ObjectMapper` and the global `UNWRAP_ROOT_VALUE`, so
+    `{"query": ..., "variables": ...}` was taken for a wrapped object. The body was Boot's error body, not a
+    `ProblemDetail`: `/graphql` is a `RouterFunction`, not a `@Controller`, so `CustomizeExceptionHandler` does not
+    apply. Boot 3.3 `GraphQlWebMvcAutoConfiguration` creates `GraphQlHttpHandler(WebGraphQlHandler)` without a
+    converter ([Spring for GraphQL, HTTP transport](https://docs.spring.io/spring-graphql/reference/transports.html)).
+    Fix: an own `GraphQlHttpHandler` bean with a converter on a copy of the application's `ObjectMapper` without
+    `UNWRAP_ROOT_VALUE` (see Key decisions). Found by the contract tests: every real GraphQL client would have got 400.
+  - **GraphiQL works again** (no contract test, checked by hand against the previous commit): `GET /graphiql` gave 401
+    on the old engine, now 307 to `/graphiql?path=/graphql` and 200. The old redirect target was probably not covered
+    by the `/graphiql` rule in `WebSecurityConfig` (not checked, nor since which step). Accepted as a fix. The
+    `Content-Type` of `/graphql` (`application/json`) and the answer to an invalid query (200, `ValidationError`) did
+    not change.
 
 ## Accepted API changes
 
