@@ -91,6 +91,12 @@ One line per decision with its reason; extended during the steps.
   wrapped. The copy keeps the Joda module and the rest of the Boot configuration. Removing the global setting and
   unwrapping only the REST param classes would fix the cause, but it changes how all REST bodies are read, which no
   version bump forces (step 05).
+- **CI is a quality gate, not a delivery pipeline:** it runs the tests and the format check and publishes no artifact;
+  the container image is checked by hand at every step from step 05. Building and smoke-testing the image in CI (and
+  running the contract tests against it) is in the modernization backlog. In a project deployed as containers it
+  would be a CI gate from step 00, and the plugin's Docker API problem in steps 00–04 would have forced a
+  `Dockerfile` or Jib from the start; SQLite inside a container would be replaced by an external database configured
+  from outside (step 05).
 - **Runtime measured in proportion:** a quick check at every step, a full measurement only in steps 00, 10 and 11; no
   load test.
 
@@ -379,7 +385,7 @@ Branch `migrate/04-boot3.0`, started 2026-12-15, closed 2026-12-15, pull request
 
 ### Step 05: Spring Boot 3.0.13 → 3.5.x
 
-Branch `migrate/05-boot3.5`, started 2026-12-15, closed <YYYY-MM-DD>, pull request <#n>, tag `step-05-boot3.5`.
+Branch `migrate/05-boot3.5`, started 2026-12-15, closed 2026-12-16, pull request #8, tag `step-05-boot3.5`.
 
 **Before the change**
 
@@ -442,6 +448,49 @@ Branch `migrate/05-boot3.5`, started 2026-12-15, closed <YYYY-MM-DD>, pull reque
     by the `/graphiql` rule in `WebSecurityConfig` (not checked, nor since which step). Accepted as a fix. The
     `Content-Type` of `/graphql` (`application/json`) and the answer to an invalid query (200, `ValidationError`) did
     not change.
+  - **GraphQL errors changed `locations` with DGS 8, and an unknown path answers 404 with a `ProblemDetail` from Boot
+    3.2** (10 contract tests). Neither DGS change is in its release notes; the cause was found by comparing the source
+    of the tags. Accepted (see Accepted API changes).
+  - **Record mode rewrote all 84 golden files** (IntelliJ: "Contents are identical"): `GoldenFiles` wrote every file
+    before comparing, with CRLF from Jackson's pretty printer and a trailing LF; one REST file only had its keys
+    reordered, which `STRICT` ignores. Fix: record mode writes a file only when it is missing or does not match. A test
+    tool, not forced by a bump: own commit.
+  - **`shouldFilterAllDispatcherTypes(true)` deprecated for removal** (Spring Security 6.4, `[removal]` warning in
+    `WebSecurityConfig`): added in step 03 for Security 5.8, where the default was `false`; the default is `true` since
+    6.0 (checked in the 6.4.13 bytecode), so the call was removed without a change in behaviour (contract tests).
+  - **Instruction coverage 73 % → 89 % without a new test**: Lombok 1.18.34+ (1.18.46 with Boot 3.5) adds
+    `@lombok.Generated` by default, and JaCoCo skips such methods
+    ([Lombok changelog](https://projectlombok.org/changelog), v1.18.34: "may result in accidentally increasing your test
+    coverage percentage"). The generated getters, `equals` and `hashCode` (155 lines) left the report; line coverage
+    stayed about the same. Later steps compare against the step 05 figures.
+  - **The container image builds for the first time, but does not start**: the Boot 3.5 plugin no longer calls Docker
+    API 1.24 (not checked from which minor). The container fails with `opening db: 'dev.db': Permission denied`: the
+    SQLite file is created in the working directory `/workspace`, which the non-root user of the Paketo image cannot
+    write. Not a regression (the image never built before). With `-e SPRING_DATASOURCE_URL=jdbc:sqlite:/tmp/dev.db`
+    it starts, Flyway applies V1 and `/tags` answers 200. Recorded, not fixed (see Key decisions and the backlog).
+- API changes: 10 golden files (9 GraphQL errors with DGS 8, `GET /articles/` 404 body), see Accepted API changes.
+  The REST golden files and all GraphQL success responses unchanged.
+- Quick runtime check (Temurin 17.0.21.1): tests 158 / 0 skipped (unchanged); coverage without the generated DGS
+  types: lines 89.2 % (1130 of 1267, computed from Missed/Lines in the Total row), instructions 89 % (Lombok, above).
+  Jar 55.5 → 56.5 MiB (compared with the step 04 tag): `spring-graphql` and `graphql-dgs-spring-graphql` (+0.8 MiB),
+  newer Spring, Boot, Security and graphql-java 19 → 24 (about +2.5 MiB); gone: `datafaker` with
+  `graphql-dgs-mocking` (−2.3 MiB), `spring-messaging`, `commons-lang3`, `jakarta.servlet-api`. Image 558 MB
+  (`paketobuildpacks/builder-noble-java-tiny`, Liberica JRE 17.0.21). Startup on a fresh database: Flyway 11.7.2
+  applies V1; the `HandlerMappingIntrospector` warning is gone; new INFO `***Schema Report***` of Spring for GraphQL
+  (fields resolved by the DGS datafetchers are listed as unmapped).
+- `spring-boot-properties-migrator`: nothing reported.
+- Compiler warnings (`-I migration/xlint.gradle`): only the `[unchecked]` one from step 00; no deprecations.
+- Debts: none.
+- Where Claude was wrong: paired the DGS majors with the Boot minors by the Boot version DGS is built on (7 and 8.0
+  are both built on Boot 3.0.8; the pairing goes by graphql-java); placed Flyway 10 in Boot 3.2 (it comes with 3.3);
+  said DGS 10.0.0 needs Kotlin 2.1.0 (it is compiled with 2.1, but requires `kotlin-stdlib` 1.9.20); listed a missing
+  Flyway SQLite module as a risk (SQLite is still in `flyway-core`); said DGS 9 makes Spring for GraphQL the default
+  (the old starter keeps the old engine); named the OpenRewrite recipe `boot3.ReplaceMockBeanAndSpyBean` (`boot4` in
+  rewrite-spring 6.36.1); wrote a Javadoc line over 100 characters (`spotlessCheck` failed).
+- Division of work: as planned. I made the bumps, the record mode fix in `GoldenFiles`, the JSON converter in
+  `GraphQlConfig` and the Spring Security change; on request Claude ran the OpenRewrite recipe (and added
+  `rewrite-spring` to the init script), the checks and the documentation.
+- Time spent: about 3 h.
 
 ## Accepted API changes
 
@@ -486,3 +535,9 @@ files change and the change goes to "Accepted API changes".
 - One shape of GraphQL errors: since DGS 8 the errors of the default handler carry `locations`, those of
   `GraphQLCustomizeExceptionHandler` none (add `.location(handlerParameters.getSourceLocation())` there). API change;
   found in step 05, revisit after the switch to Spring for GraphQL.
+- Container image in CI: `bootBuildImage`, start the container and a smoke test; later the contract tests against the
+  container. Found in step 05.
+- Database for the container: the default `jdbc:sqlite:dev.db` cannot be written in the Paketo image (`/workspace`,
+  non-root); a writable path or an external database set from outside (`SPRING_DATASOURCE_URL`). Found in step 05.
+- Health probes: Spring Boot Actuator (`/actuator/health`, liveness and readiness) for running in containers. Found in
+  step 05.

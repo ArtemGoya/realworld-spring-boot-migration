@@ -18,7 +18,7 @@ There is no long-lived migration branch.
 | 02 | Java 11 → 17 (on Boot 2.6.3) | done | `migrate/02-java17` | `step-02-java17` |
 | 03 | Boot 2.6.3 → 2.7.18 | done | `migrate/03-boot2.7` | `step-03-boot2.7` |
 | 04 | Boot 2.7 → 3.0 | done | `migrate/04-boot3.0` | `step-04-boot3.0` |
-| 05 | Boot 3.0 → 3.5 (minor by minor) | todo | `migrate/05-boot3.5` | `step-05-boot3.5` |
+| 05 | Boot 3.0 → 3.5 (minor by minor) | done | `migrate/05-boot3.5` | `step-05-boot3.5` |
 | 06 | Java 17 → 21 (on Boot 3.5) | todo | `migrate/06-java21` | `step-06-java21` |
 | 07 | Boot 3.5 → 4.0 | todo | `migrate/07-boot4.0` | `step-07-boot4.0` |
 | 08 | Boot 4.0 → chosen 4.x | todo | `migrate/08-boot4.x` | `step-08-boot4.x` |
@@ -205,37 +205,37 @@ runtime check, `spring-boot-properties-migrator` and the review are done once, o
 DGS 6 → 10 at once, the switch to Spring for GraphQL included, together with Flyway 10/11 and Spring Framework 6.1/6.2,
 so a failure would have several possible causes.
 
-- [ ] One minor at a time, release notes read for each ("Upgrading from …" and deprecations)
-- [ ] Gradle version supported by each target minor (Boot 3.4 and 3.5: 7.6.4+ or 8.4+, so the 7.6.x from step 02 still works)
-- [ ] DGS 6 → 10, one major per Boot minor, paired by graphql-java, not by the Boot version DGS is built on (DGS 7.6.0
-      and 8.0.0 are both built on Boot 3.0.8). From Maven Central: Boot 3.1 BOM graphql-java 20.8 → DGS 7.6.0 (20.6);
-      3.2 → 21.5 → DGS 8.x (8.7.1: 21.4, built on Boot 3.2.5); 3.3 → 22.3 → DGS 9.x (built on Boot 3.3);
-      3.4 → 22.4 → DGS 10.0.x (22.3); 3.5 → 24.3 → DGS 10.6.0 (24.1). After each bump: Kotlin checked with
-      `dependencyInsight --dependency kotlin-stdlib` (the Boot BOM must not downgrade the version DGS is built on, as in
-      step 03; DGS 10.0.0 is built on Kotlin 2.1.0, Boot 3.4 and 3.5 manage 1.9.25), and whether the
-      `mavenBom graphql-dgs-platform` is still needed
-- [ ] DGS on Spring for GraphQL (the default in DGS 9, the old engine removed in DGS 10): the `SecurityContext` still
-      reaches `MeDatafetcher`, `SecurityUtil` and `UserMutation` (Spring for GraphQL handles WebMvc requests
-      asynchronously; guarded by the contract tests with a token); `GraphQLCustomizeExceptionHandler` still used;
-      `@RequestHeader` in `MeDatafetcher`; `dgs.graphql.*` properties and `/graphiql`. Expected diffs in the GraphQL error
-      golden files (`me-without-token`, `message`, `errorType`) recorded and approved
-- [ ] DGS codegen 5.12.4 bumped only to a version that runs on Gradle 7.6; otherwise it stays for step 06 with the
-      reason recorded; generated code compared
-- [ ] Flyway 9 → 10 (Boot 3.3; Boot 3.2 still manages 9.22) → 11 (Boot 3.5): SQLite still supported by `flyway-core` (Flyway 10 moved databases into
-      separate modules) and working with `sqlite-jdbc` 3.36.0.3; V1 applied on a fresh database
-- [ ] `mybatis-spring-boot-starter` and `-test` 3.0.3+ (Boot 3.2+); `rest-assured.version` override removed once the Boot
-      BOM manages 5.3.2 or later
-- [ ] Verified: all mapper parameters use `@Param`, all `@PathVariable`, `@RequestParam` and `@InputArgument` arguments are
-      named; not affected by the Spring Framework 6.1 `-parameters` change (the Boot Gradle plugin adds `-parameters`
-      to `JavaCompile` anyway)
-- [ ] `@MockBean` → `@MockitoBean` (23 occurrences in 9 test classes) as a separate commit after Boot 3.4, where
-      `@MockBean` is deprecated (`@MockitoBean` since Spring Framework 6.2); OpenRewrite `ReplaceMockBeanAndSpyBean`
-      through `migration/rewrite.gradle`; mocks on the fields of the superclass `TestWithCurrentUser` checked
-- [ ] Spring Security 6.5: request matchers in `WebSecurityConfig` checked for deprecations (`AntPathRequestMatcher` and
-      `MvcRequestMatcher` → `PathPatternRequestMatcher`)
-- [ ] Startup warning `HandlerMappingIntrospector: Cache miss` from step 04 gone (Spring Security 6.1.6+)
-- [ ] `bootBuildImage` checked again on 3.5
-- [ ] Zero deprecation warnings on 3.5 (`-I migration/xlint.gradle`)
+- [x] One minor at a time, release notes read for each ("Upgrading from …" and deprecations): 3.1.12, 3.2.12, 3.3.13,
+      3.4.13, 3.5.16
+- [x] Gradle version supported by each target minor (Boot 3.4 and 3.5: 7.6.4+ or 8.4+, so the 7.6.x from step 02 still works)
+- [x] DGS 6 → 10, one major per Boot minor, paired by graphql-java, not by the Boot version DGS is built on (DGS 7.6.0
+      and 8.0.0 are both built on Boot 3.0.8): 3.1 → DGS 7.6.0, 3.2 → 8.7.1, 3.3 → 9.2.2, 3.4 → 10.1.2 (graphql-java
+      22.3; 10.2+ needs Boot 3.5), 3.5 → 10.6.0. Kotlin checked after each bump with `dependencyInsight`: never
+      downgraded (DGS 10 is compiled with Kotlin 2.1 but requires `kotlin-stdlib` 1.9.20; Boot 3.4/3.5 give 1.9.25).
+      `mavenBom graphql-dgs-platform` removed with DGS 8.7.1 on Boot 3.2 (Key decisions)
+- [x] DGS on Spring for GraphQL: not the default in DGS 9 (the old `graphql-dgs-spring-boot-starter` keeps the old
+      engine and logs `LegacyStarterWarning`), so the starter was switched to `graphql-dgs-spring-graphql-starter` on
+      DGS 9.2.2 in its own commit, before DGS 10 removes the old engine. The `SecurityContext` still reaches the
+      datafetchers (the DGS flavor turns async dispatch off), `GraphQLCustomizeExceptionHandler` and `@RequestHeader`
+      still work; `/graphiql` checked by hand. The request body needed an own JSON converter (`MIGRATION.md`). GraphQL
+      error golden files changed with DGS 8 (`locations`), recorded and approved
+- [x] DGS codegen stays on 5.12.4: its generated code compiles and works with DGS 10.6.0 (contract tests), so no
+      version bump forces it; whether newer versions run on Gradle 7.6 was not checked. Moved to step 06 (Gradle 8)
+- [x] Flyway 9 → 10 (Boot 3.3; Boot 3.2 still manages 9.22) → 11.7.2 (Boot 3.5): SQLite is still in `flyway-core`
+      (checked in the jars), works with `sqlite-jdbc` 3.36.0.3; V1 applied on a fresh database
+- [x] `mybatis-spring-boot-starter` and `-test` 3.0.2 → 3.0.3 (Boot 3.2) → 3.0.4 (Boot 3.4) → 3.0.5 (Boot 3.5);
+      `rest-assured.version` override removed with Boot 3.1 (its BOM manages 5.3.2)
+- [x] Verified: not affected by the Spring Framework 6.1 `-parameters` change: the Boot Gradle plugin adds `-parameters`
+      (`MethodParameters` present in the compiled mappers and controllers); all tests pass
+- [x] `@MockBean` → `@MockitoBean` (23 occurrences in 9 test classes) as a separate commit after Boot 3.4; OpenRewrite
+      `org.openrewrite.java.spring.boot4.ReplaceMockBeanAndSpyBean` (`boot4` package in rewrite-spring 6.36.1) through
+      `migration/rewrite.gradle`; mocks on the fields of the superclass `TestWithCurrentUser` work
+- [x] Spring Security 6.4/6.5: `shouldFilterAllDispatcherTypes(true)` deprecated for removal in 6.4 and removed (the
+      default since 6.0); the request matchers in `WebSecurityConfig` raise no deprecation on 6.5
+- [x] Startup warning `HandlerMappingIntrospector: Cache miss` from step 04 gone from Boot 3.1 (Spring Security 6.1.9)
+- [x] `bootBuildImage` works from Boot 3.5 (image 558 MB); the container starts only with a writable SQLite path
+      (`SPRING_DATASOURCE_URL`), see `MIGRATION.md`
+- [x] Zero deprecation warnings on 3.5 (`-I migration/xlint.gradle`): only the `[unchecked]` warning from step 00
 
 jjwt 0.11 → 0.12 moved to step 07: Boot 3.5 does not force it, and step 07 decides on `jjwt-jackson` anyway.
 
@@ -253,6 +253,8 @@ References: Spring Boot 3.1–3.5 release notes on the [Spring Boot wiki](https:
       DGS codegen), so `spotlessJava` reads locations produced by tasks it does not depend on; Gradle 8 fails on that.
       Cause and fix confirmed against the warning text recorded in step 00
 - [ ] Toolchain and CI on JDK 21
+- [ ] DGS codegen 5.12.4 → a current version once Gradle 8 is in (moved from step 05); generated code compared
+- [ ] `bootBuildImage`: the image runs JRE 21 and the container starts (with a writable SQLite path)
 - [ ] Mockito configured as a `-javaagent` for tests (dynamic agent loading warning, JEP 451)
 - [ ] Date/time string assertions checked (CLDR changes since JDK 20, e.g. narrow no-break space in some formats)
 
