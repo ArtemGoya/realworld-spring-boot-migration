@@ -19,7 +19,7 @@ There is no long-lived migration branch.
 | 03 | Boot 2.6.3 → 2.7.18 | done | `migrate/03-boot2.7` | `step-03-boot2.7` |
 | 04 | Boot 2.7 → 3.0 | done | `migrate/04-boot3.0` | `step-04-boot3.0` |
 | 05 | Boot 3.0 → 3.5 (minor by minor) | done | `migrate/05-boot3.5` | `step-05-boot3.5` |
-| 06 | Java 17 → 21 (on Boot 3.5) | todo | `migrate/06-java21` | `step-06-java21` |
+| 06 | Java 17 → 21 (on Boot 3.5) | done | `migrate/06-java21` | `step-06-java21` |
 | 07 | Boot 3.5 → 4.0 | todo | `migrate/07-boot4.0` | `step-07-boot4.0` |
 | 08 | Boot 4.0 → chosen 4.x | todo | `migrate/08-boot4.x` | `step-08-boot4.x` |
 | 09 | Java 21 → 25 (on Boot 4.x) | todo | `migrate/09-java25` | `step-09-java25` |
@@ -246,21 +246,48 @@ References: Spring Boot 3.1–3.5 release notes on the [Spring Boot wiki](https:
 
 ## Step 06: Java 17 → 21 (on Boot 3.5)
 
-- [ ] Gradle wrapper 7.6.x → 8.x, at least 8.5: Gradle 7.6 supports Java 21 neither as a toolchain (needs 8.4+) nor to run on (needs 8.5+).
-      Not a Spring Boot bump, so it belongs to this step; Boot 3.5 accepts Gradle 8.4+
-- [ ] Gradle deprecation warnings from step 00 gone. Known: Spotless `target project.fileTree(project.rootDir)`
-      (`build.gradle`) starts at the project root and overlaps the `build/` outputs of other tasks (for example the
-      DGS codegen), so `spotlessJava` reads locations produced by tasks it does not depend on; Gradle 8 fails on that.
-      Cause and fix confirmed against the warning text recorded in step 00
-- [ ] Toolchain and CI on JDK 21
-- [ ] DGS codegen 5.12.4 → a current version once Gradle 8 is in (moved from step 05); generated code compared
-- [ ] `bootBuildImage`: the image runs JRE 21 and the container starts (with a writable SQLite path)
-- [ ] Mockito configured as a `-javaagent` for tests (dynamic agent loading warning, JEP 451)
-- [ ] Date/time string assertions checked (CLDR changes since JDK 20, e.g. narrow no-break space in some formats)
+One commit per cause, in this order: Gradle 8 (still on JDK 17), DGS codegen, toolchain and CI on JDK 21, Mockito
+agent; `./gradlew clean test spotlessCheck` passed after each, so problems of Gradle 8 never mixed with problems of
+Java 21. Locally on Temurin 21.0.13.1, the same distribution as in CI. Details and results: "Step 06" in `MIGRATION.md`.
+
+- [x] Gradle wrapper 7.6.6 → 8.14.9, the last 8.14.x: Gradle 7.6 supports Java 21 neither as a toolchain (needs 8.4+)
+      nor to run on (needs 8.5+); Boot 3.5 accepts Gradle 8.4+. 8.14 rather than the minimum 8.5: its default JaCoCo
+      0.8.13 supports Java 21 (no `jacoco.toolVersion` needed), and it already meets the Gradle requirement of step 07
+- [x] Gradle warning from step 00 gone: Gradle 8 fails `spotlessJava`, whose `target project.fileTree(project.rootDir)`
+      overlapped the `build/` outputs of other tasks; the target narrowed to `src/**/*.java`
+- [x] `--warning-mode all` on Gradle 8.14: one warning left, the `Convention` type (removed in Gradle 9) used by DGS
+      codegen 7.0.3, recorded for step 07. The expected `junit-platform-launcher` warning did not appear
+- [x] DGS codegen 5.12.4 → 7.0.3 (moved from step 05): 5.12.4 used two APIs deprecated in Gradle 8. 7.0.3 is the last
+      line whose runtime library `graphql-dgs-codegen-shared-core` requires Kotlin 1.9.25, the version of the Boot 3.5
+      BOM; 8.x requires Kotlin 2.0–2.2, which the Boot BOM would downgrade. Generated code compared: public API of the
+      types unchanged, `PageInfo` still mapped to the Relay class of graphql-java, `DgsConstants` gains `MUTATION_TYPE`
+- [x] Toolchain and CI on JDK 21
+- [x] Mockito as a `-javaagent` of the `test` task through a `CommandLineArgumentProvider` (Mockito documentation,
+      section 0.3): the JEP 451 warning is gone; coverage unchanged, so the JaCoCo agent still works
+- [x] Default charset UTF-8 since JDK 18 (JEP 400): checked, no change. `secret.getBytes()` in `DefaultJwtService`
+      has no charset, but the secret is ASCII; the sources with Chinese text were already compiled as UTF-8 (the
+      Gradle daemon runs with `-Dfile.encoding=UTF-8`). An explicit charset is in the backlog
+- [x] Date/time formats (CLDR changes since JDK 20): do not apply, dates are formatted by Joda `ISODateTimeFormat`;
+      contract tests pass without golden file changes
+- [x] Libraries on Java 21: Lombok 1.18.46, Groovy 4 (rest-assured), jjwt 0.11.2, DGS 10.6.0, MyBatis 3.0.5,
+      google-java-format 1.19.2 (`spotlessCheck` passes on JDK 21); no `new Locale(...)` or `new URL(...)` in `src`
+- [x] `bootBuildImage`: Liberica JRE 21.0.13 (the buildpack reads the Java version from `MANIFEST.MF`), image 614 MB;
+      the container starts with a writable SQLite path
+- [x] No new language or framework features
+
+References: [Gradle compatibility matrix](https://docs.gradle.org/current/userguide/compatibility.html),
+[Gradle 8.0 upgrade guide](https://docs.gradle.org/8.14/userguide/upgrading_version_7.html),
+[JDK 21 release notes](https://www.oracle.com/java/technologies/javase/21-relnote-issues.html),
+[JEP 400](https://openjdk.org/jeps/400), [JEP 451](https://openjdk.org/jeps/451),
+[Mockito: Java agent](https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3),
+[DGS codegen releases](https://github.com/Netflix/dgs-codegen/releases)
 
 ## Step 07: Spring Boot 3.5 → 4.0
 
-- [ ] Gradle 8.14+ or 9.x
+- [ ] Gradle 8.14+ (8.14.9 since step 06; Gradle 9 waits for step 09)
+- [ ] DGS codegen 7.0.3 → 8.x (from step 06): removes the Gradle `Convention` warning and is needed before Gradle 9 in
+      step 09. Its runtime library requires Kotlin 2.x: checked against the Kotlin version of the Boot 4 BOM with
+      `dependencyInsight`, never downgraded
 - [ ] `flyway-core` → `spring-boot-starter-flyway` (without it no tables are created)
 - [ ] `spring-boot-starter-web` → `spring-boot-starter-webmvc`; test starters `spring-boot-starter-webmvc-test`
       (8 `@WebMvcTest` classes) and `spring-boot-starter-security-test`

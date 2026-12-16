@@ -39,7 +39,7 @@ Baseline stack (relevant when upgrading): Java 11, Spring Boot 2.6.3, Gradle 7.4
 
 Use `./gradlew` from Bash or `gradlew.bat` from PowerShell.
 
-Gradle runs on the JDK of the current step (`JAVA_HOME`), the same distribution as in CI. When a build fails, first check which JDK Gradle ran on (`./gradlew --version`). On a newer JDK the build can fail for reasons unrelated to the step: with the current spotless/google-java-format versions, `spotlessCheck` fails on JDK 17+ with `IllegalAccessError` (`jdk.compiler` does not export `com.sun.tools.javac.parser`; strong encapsulation, JEP 403).
+Gradle runs on the JDK of the current step (`JAVA_HOME`), the same distribution as in CI. When a build fails, first check which JDK Gradle ran on (`./gradlew --version`). On a newer JDK the build can fail for reasons unrelated to the step, e.g. google-java-format needs a version that supports that JDK (step 02: `IllegalAccessError` on JDK 17, fixed with Spotless 6.25.0).
 
 ```
 ./gradlew bootRun                                   # run on :8080 (smoke test: curl http://localhost:8080/tags)
