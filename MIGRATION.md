@@ -492,6 +492,43 @@ Branch `migrate/05-boot3.5`, started 2026-12-15, closed 2026-12-16, pull request
   `rewrite-spring` to the init script), the checks and the documentation.
 - Time spent: about 3 h.
 
+### Step 06: Java 17 → 21 (on Boot 3.5.16)
+
+Branch `migrate/06-java21`, started 2026-12-16, closed <YYYY-MM-DD>, pull request <#n>, tag `step-06-java21`.
+
+**Before the change**
+
+- Goal: build, tests, CI and the container image on Temurin 21; Spring Boot stays on 3.5.16. One commit per cause:
+  Gradle 8 (still on JDK 17), DGS codegen (if bumped), toolchain and CI on JDK 21, Mockito agent. Tests before the
+  step: 158. Estimate: about 4 h (3.5–5 h).
+- Applies to this project:
+  - Gradle 7.6.6 supports Java 21 neither as a toolchain (8.4+) nor to run on (8.5+)
+    ([compatibility](https://docs.gradle.org/current/userguide/compatibility.html)) → the last 8.14.x in
+    `gradle/wrapper/`, `gradlew`, `gradlew.bat`. Its default JaCoCo 0.8.13 supports Java 21 (0.8.8 of Gradle 7.6 does
+    not), and step 07 needs 8.14+ anyway.
+  - Gradle 8 fails on undeclared task dependencies
+    ([upgrading from 7.x](https://docs.gradle.org/8.14/userguide/upgrading_version_7.html)): the Spotless
+    `target project.fileTree(project.rootDir)` overlaps `build/` (warning recorded in step 00) → `build.gradle`.
+    Other `--warning-mode all` warnings fixed or recorded (expected: `junit-platform-launcher` on the test runtime).
+  - DGS codegen 5.12.4 (moved from step 05): checked on Gradle 8.14; a bump prepares for Gradle 9 (step 09) and is
+    done only if it works without problems, generated code compared → `build.gradle`.
+  - Java toolchain 17 → 21 → `build.gradle`; JDK 21 in CI → `.github/workflows/gradle.yml`.
+  - Dynamic loading of agents warns since JDK 21 ([JEP 451](https://openjdk.org/jeps/451)); Mockito 5.17 attaches
+    itself → Mockito as a `-javaagent` of the `test` task, as its
+    [documentation](https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3)
+    describes → `build.gradle`.
+  - Default charset UTF-8 since JDK 18 ([JEP 400](https://openjdk.org/jeps/400); Cp1252 on Windows before):
+    `secret.getBytes()` in `DefaultJwtService` has no charset, but the secret is ASCII; the sources with Chinese text
+    are already compiled as UTF-8 (the Gradle daemon runs with `-Dfile.encoding=UTF-8`). Checked, no change.
+  - CLDR changes of date formats since JDK 20: not expected to apply, dates are formatted by Joda
+    `ISODateTimeFormat` (`JacksonCustomizations`, `ArticleDatafetcher`, `CommentDatafetcher`).
+- Expected: no change in `src/main`; contract tests pass without golden file changes; test count 158; coverage as in
+  step 05 (lines 89.2 %, instructions 89 %); no new compiler warnings; the image runs JRE 21.
+- Risks: google-java-format 1.19.2 on JDK 21 (javac internals); new codegen changes the generated types or
+  `DgsConstants` (as in step 03); the Mockito agent and the JaCoCo agent together; Gradle 8 warnings from plugins
+  (dependency management, codegen, Spotless) that only a plugin bump removes; `-XX:+EnableDynamicAgentLoading` only
+  with approval, as debt.
+
 ## Accepted API changes
 
 Every changed golden file of the contract tests, with the step, the reason and the date of the approval.

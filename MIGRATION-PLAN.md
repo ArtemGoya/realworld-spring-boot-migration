@@ -246,17 +246,50 @@ References: Spring Boot 3.1–3.5 release notes on the [Spring Boot wiki](https:
 
 ## Step 06: Java 17 → 21 (on Boot 3.5)
 
-- [ ] Gradle wrapper 7.6.x → 8.x, at least 8.5: Gradle 7.6 supports Java 21 neither as a toolchain (needs 8.4+) nor to run on (needs 8.5+).
-      Not a Spring Boot bump, so it belongs to this step; Boot 3.5 accepts Gradle 8.4+
+One commit per cause, in this order: Gradle 8 (still on JDK 17), DGS codegen (if bumped), toolchain and CI on JDK 21,
+Mockito agent; `./gradlew clean test spotlessCheck` passes after each. Problems of Gradle 8 then never mix with
+problems of Java 21. Locally on Temurin 21 (to be downloaded into `~/.jdks`, the same distribution as in CI).
+
+- [ ] Gradle wrapper 7.6.6 → the last 8.14.x: Gradle 7.6 supports Java 21 neither as a toolchain (needs 8.4+) nor to
+      run on (needs 8.5+). Not a Spring Boot bump, so it belongs to this step; Boot 3.5 accepts Gradle 8.4+. 8.14
+      rather than the minimum 8.5: its default JaCoCo 0.8.13 supports Java 21 (no `jacoco.toolVersion` needed), and it
+      already meets the Gradle requirement of step 07 (8.14+), so step 07 has no Gradle bump. Gradle 9 waits for step 09
 - [ ] Gradle deprecation warnings from step 00 gone. Known: Spotless `target project.fileTree(project.rootDir)`
       (`build.gradle`) starts at the project root and overlaps the `build/` outputs of other tasks (for example the
       DGS codegen), so `spotlessJava` reads locations produced by tasks it does not depend on; Gradle 8 fails on that.
       Cause and fix confirmed against the warning text recorded in step 00
+- [ ] `--warning-mode all` on Gradle 8.14: every warning fixed in this step, or recorded with the step that removes it
+      (expected: automatic loading of the test framework implementation, fixed with
+      `testRuntimeOnly 'org.junit.platform:junit-platform-launcher'`)
+- [ ] DGS codegen 5.12.4 (moved from step 05): first checked on Gradle 8.14 for deprecation warnings. A bump to a
+      current version prepares for Gradle 9 (step 09), but changes the generated code and a runtime dependency: own
+      commit, codegen release notes read (`typeMapping` of `PageInfo`, `DgsConstants`), generated code compared. If it
+      causes problems, it stays for step 09 with the reason recorded
 - [ ] Toolchain and CI on JDK 21
-- [ ] DGS codegen 5.12.4 → a current version once Gradle 8 is in (moved from step 05); generated code compared
-- [ ] `bootBuildImage`: the image runs JRE 21 and the container starts (with a writable SQLite path)
-- [ ] Mockito configured as a `-javaagent` for tests (dynamic agent loading warning, JEP 451)
-- [ ] Date/time string assertions checked (CLDR changes since JDK 20, e.g. narrow no-break space in some formats)
+- [ ] Mockito configured as a `-javaagent` for tests (dynamic agent loading warning, JEP 451), as the Mockito
+      documentation describes; `-XX:+EnableDynamicAgentLoading` is a workaround (approval needed). JaCoCo agent still
+      works: coverage as in step 05
+- [ ] Default charset UTF-8 since JDK 18 (JEP 400; on Windows it was Cp1252): checked, low risk. `DefaultJwtService`
+      calls `secret.getBytes()` without a charset, but the secret is ASCII; the sources with Chinese text are already
+      compiled as UTF-8 (the Gradle daemon runs with `-Dfile.encoding=UTF-8`); `GoldenFiles` reads and writes UTF-8.
+      An explicit charset goes to the backlog
+- [ ] Date/time formats (CLDR changes since JDK 20): expected not to apply, dates are formatted by Joda
+      `ISODateTimeFormat` without locale-dependent text and `src/main` formats no `java.time`; confirmed by the
+      contract tests
+- [ ] Libraries on Java 21 checked: Lombok 1.18.46, Groovy 4 (rest-assured), jjwt 0.11.2, DGS 10.6.0, MyBatis 3.0.5,
+      Spotless 6.25.0 with google-java-format 1.19.2 (confirmed by `spotlessCheck` on JDK 21); no `new Locale(...)` or
+      `new URL(...)` (deprecated in JDK 19/20) in `src`
+- [ ] `bootBuildImage`: the image runs JRE 21 (the plugin sets `BP_JVM_VERSION` from the toolchain) and the container
+      starts (with a writable SQLite path)
+- [ ] No new language or framework features (virtual threads, records, pattern matching for switch): modernization
+      backlog only
+
+References: [Gradle compatibility matrix](https://docs.gradle.org/current/userguide/compatibility.html),
+[Gradle 8.0 upgrade guide](https://docs.gradle.org/8.14/userguide/upgrading_version_7.html),
+[JDK 21 release notes](https://www.oracle.com/java/technologies/javase/21-relnote-issues.html),
+[JEP 400](https://openjdk.org/jeps/400), [JEP 451](https://openjdk.org/jeps/451),
+[Mockito: Java agent](https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3),
+[DGS codegen releases](https://github.com/Netflix/dgs-codegen/releases)
 
 ## Step 07: Spring Boot 3.5 → 4.0
 
