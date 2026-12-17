@@ -47,7 +47,7 @@ Gradle runs on the JDK of the current step (`JAVA_HOME`), the same distribution 
 ./gradlew clean test                                # what CI runs; clean also deletes ./dev.db
 ./gradlew test --tests io.spring.api.ArticleApiTest                      # one class
 ./gradlew test --tests "io.spring.api.ArticleApiTest.should_read_article_success"  # one method
-./gradlew test --tests 'io.spring.contract.*'      # contract tests only (from step 01)
+./gradlew test --tests 'io.spring.contract.*'      # contract tests only (from step 01); fails on its own, see Tests
 ./gradlew test jacocoTestReport                     # coverage (from step 01): build/reports/jacoco/test/html/index.html
 ./gradlew spotlessCheck                             # format check (google-java-format); also part of `check`
 ./gradlew spotlessApply                             # format fix
@@ -91,6 +91,12 @@ REST and GraphQL must stay thin adapters over the same `application`/`core` serv
 - There are no GraphQL-layer tests.
 - **Contract tests** (from step 01): `io.spring.contract`, full application over real HTTP, responses compared with
   golden files in `src/test/resources/contract/` (see Baseline in `MIGRATION-PLAN.md`).
+  Run them as part of the whole suite, also to record golden files (`CONTRACT_RECORD=true ./gradlew cleanTest test`):
+  run on their own (`--tests 'io.spring.contract.*'` or a subpackage), most of them fail with `Illegal access: this
+  web application instance has been stopped already. Could not load [mapper/]`. `MybatisProperties` keeps its
+  `ResourcePatternResolver` in a static field, which captures the thread context class loader of its first use; in a
+  contract test that is the web app class loader of the first embedded Tomcat, stopped once its context closes. In the
+  whole suite a test without Tomcat comes first. Known since step 07, also on step 06 (backlog in `MIGRATION.md`).
 
 ## Migration rules
 

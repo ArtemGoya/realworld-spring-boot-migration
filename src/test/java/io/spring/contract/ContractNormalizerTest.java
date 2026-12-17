@@ -39,7 +39,7 @@ class ContractNormalizerTest {
 
   @Test
   void should_accept_the_timestamp_format_of_the_spring_boot_error_body() throws Exception {
-    JsonNode actual = normalize("{\"timestamp\": \"2026-12-12T10:15:30.123+00:00\"}");
+    JsonNode actual = normalize("{\"timestamp\": \"2026-12-12T10:15:30.123Z\"}");
 
     assertEquals(json("{\"timestamp\": \"<timestamp>\"}"), actual);
   }

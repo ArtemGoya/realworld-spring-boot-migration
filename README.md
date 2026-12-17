@@ -23,11 +23,11 @@ of a production service would be done:
 | | Start | Now | Target |
 | --- | --- | --- | --- |
 | Java | 11 | 21 | 25 |
-| Spring Boot | 2.6.3 | 3.5.16 | 4.x |
+| Spring Boot | 2.6.3 | 4.0.10 | 4.x |
 
-**Status:** step 06 (Java 17 → 21 on Spring Boot 3.5.16, Gradle 7.6 → 8.14) done;
+**Status:** step 07 (Spring Boot 3.5.16 → 4.0.10: Spring Framework 7, Jackson 3, Spring Security 7, DGS 11) done;
 the API is guarded by 83 contract tests (step 01, golden files in `src/test/resources/contract/`; every accepted change
-is listed in the migration log); next: step 07 (Spring Boot 3.5 → 4.0). Plan and status:
+is listed in the migration log); next: step 08 (Spring Boot 4.0 → the chosen 4.x). Plan and status:
 [MIGRATION-PLAN.md](MIGRATION-PLAN.md).
 Log: [MIGRATION.md](MIGRATION.md).
 
@@ -82,7 +82,7 @@ It uses a ~~H2 in-memory database~~ sqlite database (for easy local test without
 
 # Getting started
 
-> **Note (this project):** the current step needs Java 17 (see "About this project" above).
+> **Note (this project):** the current step needs Java 21 (see "About this project" above).
 
 You'll need Java 11 installed.
 
@@ -95,8 +95,9 @@ Alternatively, you can run
 
 # Try it out with [Docker](https://www.docker.com/)
 
-> **Note (this project):** `bootBuildImage` does not work at the current step: the Spring Boot plugin (2.x and 3.0) calls Docker API
-> 1.24, which current Docker Engines reject. See [MIGRATION.md](MIGRATION.md).
+> **Note (this project):** the image runs as a non-root user that cannot write `dev.db` in its working directory; start
+> it with a writable SQLite path, e.g. `docker run -p 8081:8080 -e SPRING_DATASOURCE_URL=jdbc:sqlite:/tmp/dev.db
+> spring-boot-realworld-example-app`. See [MIGRATION.md](MIGRATION.md).
 
 You'll need Docker installed.
 	

@@ -29,8 +29,7 @@ public final class ContractNormalizer {
       Pattern.compile("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$");
 
   /** {@code timestamp} of the default Spring Boot error body: a {@code Date} written by Jackson. */
-  static final Pattern ERROR_TIMESTAMP =
-      Pattern.compile("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}\\+00:00$");
+  static final Pattern ERROR_TIMESTAMP = API_TIMESTAMP;
 
   static final Pattern UUID =
       Pattern.compile("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$");

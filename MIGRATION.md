@@ -99,7 +99,11 @@ One line per decision with its reason; extended during the steps.
   from outside (step 05).
 - **A tool bump never downgrades what the Boot BOM manages below the tool's own requirement:** DGS codegen stays on
   7.0.3 on Boot 3.5, because every 8.x requires Kotlin 2.x and the Boot 3.5 BOM gives 1.9.25; 8.x comes with Boot 4.
-  The Gradle 9 deprecation it leaves is recorded until then (step 06).
+  The Gradle 9 deprecation it leaves is recorded until then (step 06). In step 07 the same rule chose codegen 8.8.0
+  instead of 8.9.0, whose Jackson 2.22 requirement the Boot 4.0 BOM (2.21) would downgrade.
+- **`jjwt-jackson` stays on Jackson 2 in step 07:** jjwt has no Jackson 3 support, and DGS 11 keeps Jackson 2 on the
+  classpath anyway, so replacing it now would not remove Jackson 2. Decided in step 08, where DGS 12 moves to
+  Jackson 3; the test tools (`GoldenFiles`, `ContractNormalizer`) follow then too (step 07).
 - **Runtime measured in proportion:** a quick check at every step, a full measurement only in steps 00, 10 and 11; no
   load test.
 
@@ -572,6 +576,90 @@ Branch `migrate/06-java21`, started 2026-12-16, closed 2026-12-16, pull request 
   checks, compared the generated code, found the Kotlin downgrade and wrote the documentation.
 - Time spent: about 3 h.
 
+### Step 07: Spring Boot 3.5.16 → 4.0.10
+
+Branch `migrate/07-boot4.0`, started 2026-12-17, closed 2026-12-17, pull request #10, tag `step-07-boot4.0`.
+
+**Before the change**
+
+- Goal: Boot 4.0.10 on Java 21: Spring Framework 7, Jackson 3, modular starters, Spring Security 7, JUnit 6, DGS 11.
+  One commit per cause: jjwt (on Boot 3.5), the Boot 4 bump with its dependencies, test packages, Jackson 3, DGS
+  codegen. Tests before the step: 158. Estimate: about 5 h (4–6.5 h).
+- Applies to this project
+  ([Boot 4.0 Migration Guide](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide),
+  [Spring Framework 7.0 Release Notes](https://github.com/spring-projects/spring-framework/wiki/Spring-Framework-7.0-Release-Notes),
+  [DGS releases](https://github.com/Netflix/dgs-framework/releases); versions checked on Maven Central on 2026-12-17):
+  - jjwt 0.11.2 → 0.13.0 (the 0.12 API, moved from step 05) → `DefaultJwtService`, `build.gradle`.
+  - Boot plugin 4.0.10; Gradle 8.14.9 is enough. BOM: Kotlin 2.2.21, Jackson 3.1.8 (and `jackson-2-bom` 2.21.8),
+    JUnit 6.0.3, graphql-java 25.1, Flyway 11.14.1; no `rest-assured` version any more → `build.gradle`.
+  - Modular starters: `spring-boot-starter-webmvc`, `spring-boot-starter-flyway` (Flyway is not auto-configured from
+    `flyway-core` alone), `spring-boot-starter-webmvc-test`, `spring-boot-starter-security-test` → `build.gradle`.
+    Test annotations in new packages (`@WebMvcTest` in 8 classes, `@AutoConfigureTestDatabase`,
+    `ValidationAutoConfiguration`) → `src/test`.
+  - DGS 11.1.0 (built on Boot 4.0.0, still on Jackson 2; Jackson 3 comes with DGS 12), MyBatis starter 4.0.1,
+    rest-assured 6.x pinned, DGS codegen 8.9.0 (Kotlin 2.2.0, given by the BOM) → `build.gradle`.
+  - Jackson 3 (`com.fasterxml.jackson` → `tools.jackson`, except the annotations): `JacksonCustomizations`,
+    `ErrorResourceSerializer` and `@JsonSerialize` on `ErrorResource`, `GraphQlConfig` (Jackson 2 `ObjectMapper` and
+    `MappingJackson2HttpMessageConverter`; Boot 4 auto-configures a `JsonMapper`) → `src/main`.
+  - Spring Security 7: `PathPatternRequestMatcher` behind `requestMatchers(String)` → `WebSecurityConfig`, verified.
+- Expected: REST and GraphQL golden files unchanged; the Gradle `Convention` warning gone with codegen 8.9.0; test
+  count 158.
+- Risks: the old Jackson 2 classes still compile (DGS 11 and `jjwt-jackson` bring Jackson 2), but Spring stops using
+  them, so dates, the 422 error shape and GraphQL requests (400, as in step 05) change silently; other Jackson 3
+  defaults (`FAIL_ON_NULL_FOR_PRIMITIVES`) change request handling; `spring.jackson.deserialization.*` renamed or
+  ignored; JUnit 6 needs `junit-platform-launcher` on Gradle 8.14; DGS 11.1.0 against graphql-java 25.1 of the
+  Boot 4.0.10 BOM; DGS errors change again (golden files); Jackson 2 missing from the test compile classpath for
+  `GoldenFiles` and `ContractNormalizer`.
+
+**After the change**
+
+- Problems:
+  - **After the bump, the main code compiled but the application did not start** (`NoSuchBeanDefinitionException:
+    ObjectMapper` in `GraphQlConfig`), and 9 `@WebMvcTest` tests failed with `Joda date/time type DateTime not
+    supported by default`, 7 more got `null` in `errors.*` of the 422 body. DGS 11 and `jjwt-jackson` keep Jackson 2 on
+    the classpath, so the Jackson 2 classes still compiled, but Boot 4 configures only a Jackson 3 `JsonMapper` and
+    ignores Jackson 2 modules and `@JsonSerialize`
+    ([Boot 4.0 Migration Guide](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide),
+    Jackson 3). Fix: the three classes moved to `tools.jackson`; `ErrorResourceSerializer` no longer catches
+    `IOException`, because `JacksonException` is unchecked.
+  - **The newest DGS codegen (8.9.0) downgraded Jackson 2**: its `shared-core` requires `jackson-databind` 2.22.4, the
+    Boot 4.0.10 BOM gives 2.21.8 (`dependencyInsight`); the same rule as in step 06. Fix: codegen 8.8.0, the last line
+    on Jackson 2.18.3; 8.9.0 moved to step 08.
+  - **The contract tests fail when run on their own** (`--tests 'io.spring.contract.rest.*'`: 44 of 49; found when
+    recording golden files): `sqlSessionFactory` fails with `Illegal access: this web application instance has been
+    stopped already. Could not load [mapper/]`. `MybatisProperties` (mybatis-spring-boot-autoconfigure 3.0.5 and 4.0.1)
+    creates its `PathMatchingResourcePatternResolver` in a static initializer, so it keeps the thread context class
+    loader of the first use. In a contract test that happens while the embedded Tomcat starts (`JwtTokenFilter` →
+    `UserRepository` → `SqlSessionFactory`), under the class loader of that web app, which is stopped when the context
+    of the first test class closes. In the whole suite a test without Tomcat loads the class first, so CI is green.
+    Not a regression: the same run fails on `main` (step 06). Fix: none in this step; the contract tests are recorded
+    and run with the whole suite (`CLAUDE.md`), the cause is in the backlog.
+  - `HttpStatus.UNPROCESSABLE_ENTITY` is deprecated in Spring Framework 7 (422 renamed in RFC 9110; not in the plan,
+    found with xlint after the bump). Fix: `UNPROCESSABLE_CONTENT`, status unchanged.
+- API changes: 3 golden files (`ProblemDetail` without `"type": "about:blank"`) and the `timestamp` format of the Boot
+  error body (`Z` instead of `+00:00`, a format check of the test code), see Accepted API changes. GraphQL: all 33
+  contract tests pass without golden file changes.
+- Quick runtime check (Temurin 21.0.13.1): tests 158 / 0 skipped (unchanged); coverage without the generated DGS
+  types: lines 92.4 % (1125 of 1217, computed from Missed/Lines in the Total row), instructions 92 %. The rise comes
+  from codegen 8.x, which marks `DgsConstants` with its own `@Generated` (retention `CLASS`), so JaCoCo leaves it out
+  (as Lombok in step 05). Jar 56.5 → 58.8 MiB, 86 → 102 libraries: Jackson 3 next to Jackson 2 (about +2.4 MiB),
+  jjwt 0.13 (+0.45 MiB); `spring-boot-autoconfigure` split into modules (−1.7 MiB there, about the same added in
+  `spring-boot-webmvc`, `-jdbc`, `-tomcat`, …). Image 614 → 619 MB (Liberica JRE 21.0.13; the buildpack reads Java 21
+  from `MANIFEST.MF`); the container starts with a writable SQLite path. Startup on a fresh database: Flyway 11.14.1
+  applies V1, `/graphiql` 307 → 200; compared with the step 06 log only the package names of the Boot classes and
+  Tomcat 11.0.27 differ, no new warnings.
+- `spring-boot-properties-migrator`: nothing reported (`spring.jackson.deserialization.*` still exists).
+- Compiler warnings (`-I migration/xlint.gradle`): only the `[unchecked]` one from step 00. Gradle warnings
+  (`--warning-mode all`): none, the `Convention` warning from step 06 is gone.
+- Debts: none.
+- Where Claude was wrong: the first plan missed `GraphQlConfig` (Jackson 2 `ObjectMapper`), the deprecated
+  `UNPROCESSABLE_ENTITY` and the Jackson 2.22 requirement of codegen 8.9.0 (only Kotlin was checked); listed
+  `junit-platform-launcher` as a likely change (not needed); linked an "Upgrading to Spring Framework 7.x" wiki page that
+  does not exist; did not know that `--tests 'io.spring.contract.*'` from `CLAUDE.md` fails on its own.
+- Division of work: as planned. I made the jjwt, Boot, Jackson 3, `HttpStatus` and codegen changes and recorded the
+  golden files; Claude ran the OpenRewrite recipe for the test imports, the checks and the documentation.
+- Time spent: about 4.5 h.
+
 ## Accepted API changes
 
 Every changed golden file of the contract tests, with the step, the reason and the date of the approval.
@@ -584,6 +672,8 @@ Every changed golden file of the contract tests, with the step, the reason and t
 | 05 | 7 errors of the default DGS handler: `graphql/users/me-without-token.json`, `graphql/articles/create-article-without-token.json`, `unknown-article.json`, `update-article-of-another-user.json`, `list-without-first-and-last.json`, `graphql/profiles/follow-user-without-token.json`, `unknown-profile.json` | `errors[0].locations`: `[]` → the location of the field in the query (`[{"line": …, "column": …}]`); status, `message`, `path`, `errorType` unchanged | DGS 8.3.0 `DefaultDataFetcherExceptionHandler` adds `handlerParameters.sourceLocation` to the error (source of the tags v8.2.0 and v8.3.0; not in the release notes). Accepted on 2026-12-16: `locations` is optional in the GraphQL spec, and these errors change again with Spring for GraphQL (DGS 9/10) |
 | 05 | 2 errors of `GraphQLCustomizeExceptionHandler`: `graphql/users/login-with-wrong-password.json`, `graphql/articles/create-article-with-empty-fields.json` | `errors[0].locations: []` removed; the rest unchanged | DGS 8.5.4 `TypedGraphQLError` keeps `locations` as `null` unless set, and its `toSpecification()` leaves out a `null` field (source of the tags v8.5.3 and v8.5.4; not in the release notes). Accepted on 2026-12-16, same reasons |
 | 05 | `rest/security/articles-with-trailing-slash.json` | `GET /articles/`: status 404 unchanged; Boot error body (`timestamp`, `status`, `error`, `path`) → `ProblemDetail` (`type`, `title`, `status`, `detail`, `instance`) | Spring Framework 6.1 `ResourceHttpRequestHandler` throws `NoResourceFoundException` instead of `sendError(404)`, and `CustomizeExceptionHandler` (a `ResponseEntityExceptionHandler`) answers it with a `ProblemDetail`; applies to every unknown path. Accepted on 2026-12-16: the same mechanism as the malformed body errors in step 04; keeping the old body would mean overriding `handleNoResourceFoundException` |
+| 07 | 3 `ProblemDetail` bodies: `rest/errors/login-with-malformed-body.json`, `rest/errors/register-without-root-object.json`, `rest/security/articles-with-trailing-slash.json` | `"type": "about:blank"` removed; status, `title`, `detail`, `instance` and `Content-Type` unchanged (keys now in alphabetical order, the Jackson 3 default; `STRICT` ignores the order) | Spring Framework 7 no longer sets `type` to `about:blank` by default, and its Jackson mixin (`@JsonInclude(NON_EMPTY)`) leaves the `null` out ([spring-framework#35294](https://github.com/spring-projects/spring-framework/pull/35294); reported as [#36908](https://github.com/spring-projects/spring-framework/issues/36908), closed as expected). Accepted on 2026-12-17: RFC 9457 defines a missing `type` as `about:blank`, so the meaning is unchanged; keeping the field would mean overriding the framework default, as in steps 04 and 05 |
+| 07 | No golden file (the value is a placeholder): the format check `ERROR_TIMESTAMP` in `ContractNormalizer`, used by the default Boot error body of 7 contract tests (404 and 403), and its unit test `ContractNormalizerTest.should_accept_the_timestamp_format_of_the_spring_boot_error_body` | `timestamp`: `2026-12-17T13:28:30.569+00:00` → `2026-12-17T13:28:30.569Z`; the check now expects `Z`, the same format as the API dates (`API_TIMESTAMP`), and the input of the unit test is in the new format | Boot still puts a `java.util.Date` into `DefaultErrorAttributes`; Jackson 3 writes it with `Z` for UTC, Jackson 2 wrote `+00:00` (checked with `new Date(0)` on both). Accepted on 2026-12-17: both are ISO 8601 for the same instant; keeping the old format would need `spring.jackson.use-jackson2-defaults` or an own date format, a workaround for the whole mapper. An assertion of the test code changed, recorded here as the migration rules require |
 
 ## Debts
 
@@ -610,6 +700,10 @@ files change and the change goes to "Accepted API changes".
   `localContext`, `ArticleDatafetcher.getCommentArticle` expects `CommentData`). API change; found in step 01.
 - One point of view in GraphQL `Profile.feed`: `favorited` is computed for the profile owner, `author.following` for
   the viewer. API change; found in step 01.
+- Contract tests independent of the test order: run on their own they fail, because the static
+  `ResourcePatternResolver` of `MybatisProperties` keeps the class loader of the first stopped Tomcat (step 07,
+  "After the change"). Options: one shared context for all contract test classes, a test that loads the class first,
+  or an issue for mybatis-spring-boot. Found in step 07.
 - Contract test for 415 (`POST /users` with `text/plain`): since Spring Framework 6 it answers with a `ProblemDetail`
   body instead of an empty one, and no test guards it. Found in step 04.
 - One shape of GraphQL errors: since DGS 8 the errors of the default handler carry `locations`, those of
@@ -621,5 +715,6 @@ files change and the change goes to "Accepted API changes".
   non-root); a writable path or an external database set from outside (`SPRING_DATASOURCE_URL`). Found in step 05.
 - Explicit charset for the JWT secret: `secret.getBytes()` in `DefaultJwtService` uses the default charset (UTF-8
   since JDK 18, before that Cp1252 on Windows); harmless while the secret is ASCII. Found in step 06.
+- Remove `spring-boot-starter-hateoas`: nothing in `src` uses Spring HATEOAS. Found in step 07.
 - Health probes: Spring Boot Actuator (`/actuator/health`, liveness and readiness) for running in containers. Found in
   step 05.
