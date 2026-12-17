@@ -99,7 +99,8 @@ One line per decision with its reason; extended during the steps.
   from outside (step 05).
 - **A tool bump never downgrades what the Boot BOM manages below the tool's own requirement:** DGS codegen stays on
   7.0.3 on Boot 3.5, because every 8.x requires Kotlin 2.x and the Boot 3.5 BOM gives 1.9.25; 8.x comes with Boot 4.
-  The Gradle 9 deprecation it leaves is recorded until then (step 06).
+  The Gradle 9 deprecation it leaves is recorded until then (step 06). In step 07 the same rule chose codegen 8.8.0
+  instead of 8.9.0, whose Jackson 2.22 requirement the Boot 4.0 BOM (2.21) would downgrade.
 - **`jjwt-jackson` stays on Jackson 2 in step 07:** jjwt has no Jackson 3 support, and DGS 11 keeps Jackson 2 on the
   classpath anyway, so replacing it now would not remove Jackson 2. Decided in step 08, where DGS 12 moves to
   Jackson 3; the test tools (`GoldenFiles`, `ContractNormalizer`) follow then too (step 07).
@@ -577,7 +578,7 @@ Branch `migrate/06-java21`, started 2026-12-16, closed 2026-12-16, pull request 
 
 ### Step 07: Spring Boot 3.5.16 → 4.0.10
 
-Branch `migrate/07-boot4.0`, started 2026-12-17.
+Branch `migrate/07-boot4.0`, started 2026-12-17, closed 2026-12-17, pull request #10, tag `step-07-boot4.0`.
 
 **Before the change**
 
@@ -586,7 +587,7 @@ Branch `migrate/07-boot4.0`, started 2026-12-17.
   codegen. Tests before the step: 158. Estimate: about 5 h (4–6.5 h).
 - Applies to this project
   ([Boot 4.0 Migration Guide](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide),
-  [Upgrading to Spring Framework 7.x](https://github.com/spring-projects/spring-framework/wiki/Upgrading-to-Spring-Framework-7.x),
+  [Spring Framework 7.0 Release Notes](https://github.com/spring-projects/spring-framework/wiki/Spring-Framework-7.0-Release-Notes),
   [DGS releases](https://github.com/Netflix/dgs-framework/releases); versions checked on Maven Central on 2026-12-17):
   - jjwt 0.11.2 → 0.13.0 (the 0.12 API, moved from step 05) → `DefaultJwtService`, `build.gradle`.
   - Boot plugin 4.0.10; Gradle 8.14.9 is enough. BOM: Kotlin 2.2.21, Jackson 3.1.8 (and `jackson-2-bom` 2.21.8),
@@ -613,6 +614,17 @@ Branch `migrate/07-boot4.0`, started 2026-12-17.
 **After the change**
 
 - Problems:
+  - **After the bump, the main code compiled but the application did not start** (`NoSuchBeanDefinitionException:
+    ObjectMapper` in `GraphQlConfig`), and 9 `@WebMvcTest` tests failed with `Joda date/time type DateTime not
+    supported by default`, 7 more got `null` in `errors.*` of the 422 body. DGS 11 and `jjwt-jackson` keep Jackson 2 on
+    the classpath, so the Jackson 2 classes still compiled, but Boot 4 configures only a Jackson 3 `JsonMapper` and
+    ignores Jackson 2 modules and `@JsonSerialize`
+    ([Boot 4.0 Migration Guide](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide),
+    Jackson 3). Fix: the three classes moved to `tools.jackson`; `ErrorResourceSerializer` no longer catches
+    `IOException`, because `JacksonException` is unchecked.
+  - **The newest DGS codegen (8.9.0) downgraded Jackson 2**: its `shared-core` requires `jackson-databind` 2.22.4, the
+    Boot 4.0.10 BOM gives 2.21.8 (`dependencyInsight`); the same rule as in step 06. Fix: codegen 8.8.0, the last line
+    on Jackson 2.18.3; 8.9.0 moved to step 08.
   - **The contract tests fail when run on their own** (`--tests 'io.spring.contract.rest.*'`: 44 of 49; found when
     recording golden files): `sqlSessionFactory` fails with `Illegal access: this web application instance has been
     stopped already. Could not load [mapper/]`. `MybatisProperties` (mybatis-spring-boot-autoconfigure 3.0.5 and 4.0.1)
@@ -622,6 +634,31 @@ Branch `migrate/07-boot4.0`, started 2026-12-17.
     of the first test class closes. In the whole suite a test without Tomcat loads the class first, so CI is green.
     Not a regression: the same run fails on `main` (step 06). Fix: none in this step; the contract tests are recorded
     and run with the whole suite (`CLAUDE.md`), the cause is in the backlog.
+  - `HttpStatus.UNPROCESSABLE_ENTITY` is deprecated in Spring Framework 7 (422 renamed in RFC 9110; not in the plan,
+    found with xlint after the bump). Fix: `UNPROCESSABLE_CONTENT`, status unchanged.
+- API changes: 3 golden files (`ProblemDetail` without `"type": "about:blank"`) and the `timestamp` format of the Boot
+  error body (`Z` instead of `+00:00`, a format check of the test code), see Accepted API changes. GraphQL: all 33
+  contract tests pass without golden file changes.
+- Quick runtime check (Temurin 21.0.13.1): tests 158 / 0 skipped (unchanged); coverage without the generated DGS
+  types: lines 92.4 % (1125 of 1217, computed from Missed/Lines in the Total row), instructions 92 %. The rise comes
+  from codegen 8.x, which marks `DgsConstants` with its own `@Generated` (retention `CLASS`), so JaCoCo leaves it out
+  (as Lombok in step 05). Jar 56.5 → 58.8 MiB, 86 → 102 libraries: Jackson 3 next to Jackson 2 (about +2.4 MiB),
+  jjwt 0.13 (+0.45 MiB); `spring-boot-autoconfigure` split into modules (−1.7 MiB there, about the same added in
+  `spring-boot-webmvc`, `-jdbc`, `-tomcat`, …). Image 614 → 619 MB (Liberica JRE 21.0.13; the buildpack reads Java 21
+  from `MANIFEST.MF`); the container starts with a writable SQLite path. Startup on a fresh database: Flyway 11.14.1
+  applies V1, `/graphiql` 307 → 200; compared with the step 06 log only the package names of the Boot classes and
+  Tomcat 11.0.27 differ, no new warnings.
+- `spring-boot-properties-migrator`: nothing reported (`spring.jackson.deserialization.*` still exists).
+- Compiler warnings (`-I migration/xlint.gradle`): only the `[unchecked]` one from step 00. Gradle warnings
+  (`--warning-mode all`): none, the `Convention` warning from step 06 is gone.
+- Debts: none.
+- Where Claude was wrong: the first plan missed `GraphQlConfig` (Jackson 2 `ObjectMapper`), the deprecated
+  `UNPROCESSABLE_ENTITY` and the Jackson 2.22 requirement of codegen 8.9.0 (only Kotlin was checked); listed
+  `junit-platform-launcher` as a likely change (not needed); linked an "Upgrading to Spring Framework 7.x" wiki page that
+  does not exist; did not know that `--tests 'io.spring.contract.*'` from `CLAUDE.md` fails on its own.
+- Division of work: as planned. I made the jjwt, Boot, Jackson 3, `HttpStatus` and codegen changes and recorded the
+  golden files; Claude ran the OpenRewrite recipe for the test imports, the checks and the documentation.
+- Time spent: about 4.5 h.
 
 ## Accepted API changes
 
@@ -678,5 +715,6 @@ files change and the change goes to "Accepted API changes".
   non-root); a writable path or an external database set from outside (`SPRING_DATASOURCE_URL`). Found in step 05.
 - Explicit charset for the JWT secret: `secret.getBytes()` in `DefaultJwtService` uses the default charset (UTF-8
   since JDK 18, before that Cp1252 on Windows); harmless while the secret is ASCII. Found in step 06.
+- Remove `spring-boot-starter-hateoas`: nothing in `src` uses Spring HATEOAS. Found in step 07.
 - Health probes: Spring Boot Actuator (`/actuator/health`, liveness and readiness) for running in containers. Found in
   step 05.

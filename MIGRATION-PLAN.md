@@ -20,7 +20,7 @@ There is no long-lived migration branch.
 | 04 | Boot 2.7 → 3.0 | done | `migrate/04-boot3.0` | `step-04-boot3.0` |
 | 05 | Boot 3.0 → 3.5 (minor by minor) | done | `migrate/05-boot3.5` | `step-05-boot3.5` |
 | 06 | Java 17 → 21 (on Boot 3.5) | done | `migrate/06-java21` | `step-06-java21` |
-| 07 | Boot 3.5 → 4.0 | in progress | `migrate/07-boot4.0` | `step-07-boot4.0` |
+| 07 | Boot 3.5 → 4.0 | done | `migrate/07-boot4.0` | `step-07-boot4.0` |
 | 08 | Boot 4.0 → chosen 4.x | todo | `migrate/08-boot4.x` | `step-08-boot4.x` |
 | 09 | Java 21 → 25 (on Boot 4.x) | todo | `migrate/09-java25` | `step-09-java25` |
 | 10 | Summary of the migration (final README, documentation only) | todo | `migrate/10-summary` | `step-10-summary` |
@@ -289,45 +289,47 @@ compile, as the bump in step 04), test packages, Jackson 3, `HttpStatus` constan
 checked on 2026-12-17.
 Details and results: "Step 07" in `MIGRATION.md`.
 
-- [ ] jjwt 0.11.2 → 0.13.0 (the 0.12 API; moved from step 05) as the first commit, on Boot 3.5:
+- [x] jjwt 0.11.2 → 0.13.0 (the 0.12 API; moved from step 05) as the first commit, on Boot 3.5:
       `parserBuilder()` / `setSigningKey` / `parseClaimsJws` → `parser().verifyWith(...)` / `parseSignedClaims(...)`,
-      `SignatureAlgorithm` → `Jwts.SIG` in `DefaultJwtService`
-- [ ] Boot plugin 3.5.16 → 4.0.10 (last 4.0.x); Gradle 8.14.9 is enough (Gradle 9 waits for step 09)
-- [ ] `spring-boot-starter-web` → `spring-boot-starter-webmvc`, `flyway-core` → `spring-boot-starter-flyway` (without
-      it no tables are created); test starters `spring-boot-starter-webmvc-test` and `spring-boot-starter-security-test`
-      (plus `spring-boot-starter-jdbc-test` if `@MybatisTest` needs it)
-- [ ] DGS 10.6.0 → 11.1.0 (the last 11.x, built on Boot 4.0.0; graphql-java 25 of the Boot BOM checked with
+      the key from `Keys.hmacShaKeyFor` in `DefaultJwtService`; tokens still signed with HS512
+- [x] Boot plugin 3.5.16 → 4.0.10 (last 4.0.x); Gradle 8.14.9 is enough (Gradle 9 waits for step 09)
+- [x] `spring-boot-starter-web` → `spring-boot-starter-webmvc`, `flyway-core` → `spring-boot-starter-flyway` (without
+      it no tables are created); test starters `spring-boot-starter-webmvc-test` and `spring-boot-starter-security-test`,
+      which bring `spring-boot-starter-test` and `spring-security-test`; `spring-boot-jdbc-test` comes with the MyBatis
+      test starter
+- [x] DGS 10.6.0 → 11.1.0 (the last 11.x, built on Boot 4.0.0; graphql-java 25.1 of the Boot BOM checked with
       `dependencyInsight`), `mybatis-spring-boot-starter` and `-test` 3.0.5 → 4.0.1 (built on Boot 4.0.1)
-- [ ] rest-assured pinned explicitly to the latest 6.x: the Boot 4 BOM no longer manages it; 6.x supports Spring
+- [x] rest-assured pinned explicitly to 6.3.0, the latest 6.x: the Boot 4 BOM no longer manages it; 6.x supports Spring
       Framework 7, 7.0 renames the artifacts (`json-path-gpath`)
-- [ ] Test annotations moved to the modular packages (`@WebMvcTest` in 8 classes, `@AutoConfigureTestDatabase` in 2,
+- [x] Test annotations moved to the modular packages (`@WebMvcTest` in 8 classes, `@AutoConfigureTestDatabase` in 2,
       `ValidationAutoConfiguration` in 1; `@LocalServerPort` stays in `spring-boot-test`): OpenRewrite
       `org.openrewrite.java.spring.boot4.MigrateAutoconfigurePackages` (rewrite-spring 6.36.1) through
       `migration/rewrite.gradle`, imports only, 10 files in `src/test`
-- [ ] `junit-platform-launcher`: not added, 6.0.3 is already on the test runtime classpath (`dependencyInsight`)
-- [ ] `HttpStatus.UNPROCESSABLE_ENTITY` → `UNPROCESSABLE_CONTENT` in `CustomizeExceptionHandler` (4 places): deprecated
-      in Spring Framework 7 after the rename of 422 in RFC 9110; own commit, contract tests checked (status 422
-      unchanged)
-- [ ] Jackson 3 (`tools.jackson`, renamed classes) in the three classes that use databind: `JacksonCustomizations`,
+- [x] `junit-platform-launcher`: not added, 6.0.3 is already on the test runtime classpath (`dependencyInsight`)
+- [x] `HttpStatus.UNPROCESSABLE_ENTITY` → `UNPROCESSABLE_CONTENT` in `CustomizeExceptionHandler` (4 places): deprecated
+      in Spring Framework 7 after the rename of 422 in RFC 9110; own commit, status 422 unchanged
+- [x] Jackson 3 (`tools.jackson`, renamed classes) in the three classes that use databind: `JacksonCustomizations`,
       `ErrorResourceSerializer` with `@JsonSerialize` on `ErrorResource`, and `GraphQlConfig` (injects the Jackson 2
       `ObjectMapper` and creates `MappingJackson2HttpMessageConverter`; Boot 4 has a `JsonMapper` bean instead, so
       `JacksonJsonHttpMessageConverter` on a copy without `UNWRAP_ROOT_VALUE`). `com.fasterxml.jackson.annotation.*`
       stays. The old classes still compile against the Jackson 2 that DGS 11 and `jjwt-jackson` bring, while Spring
       silently stops using them: dates, the 422 error shape and GraphQL requests change
-- [ ] `spring.jackson.deserialization.UNWRAP_ROOT_VALUE` still effective (wrapped request bodies accepted); other Jackson
-      3 defaults guarded by the contract tests; `spring.jackson.use-jackson2-defaults` only with approval, as debt
-- [ ] DGS codegen 7.0.3 → 8.9.0 (from step 06): `shared-core` requires Kotlin 2.2.0, the Boot 4.0.10 BOM gives 2.2.21
-      (checked with `dependencyInsight`, never downgraded); generated code compared; the Gradle `Convention` warning gone
-- [ ] Spring Security 7: `requestMatchers(String)` uses `PathPatternRequestMatcher`; the access rules unchanged
-      (`SecurityContractTest`), no new deprecations (`requireExplicitSave`)
-- [ ] `jjwt-jackson` and the test tools on Jackson 2 (`GoldenFiles`, `ContractNormalizer`) stay: DGS 11 keeps Jackson 2
+- [x] `spring.jackson.deserialization.UNWRAP_ROOT_VALUE` still effective (wrapped request bodies accepted); two Jackson
+      3 / Spring Framework 7 changes in error bodies accepted (`MIGRATION.md`); no `spring.jackson.use-jackson2-defaults`
+- [x] DGS codegen 7.0.3 → 8.8.0 (from step 06), not 8.9.0: the `shared-core` of 8.9.0 requires Jackson 2.22.4, which the
+      Boot 4.0.10 BOM downgrades to 2.21.8; 8.8.0 requires Jackson 2.18.3 and Kotlin 2.0.21 (BOM: 2.21.8, 2.2.21).
+      Generated code compared: unchanged apart from a new `io.spring.graphql.Generated` annotation; the Gradle
+      `Convention` warning gone. 8.9.0 waits for step 08
+- [x] Spring Security 7: `requestMatchers(String)` uses `PathPatternRequestMatcher`; the access rules unchanged
+      (`SecurityContractTest`), no new deprecations
+- [x] `jjwt-jackson` and the test tools on Jackson 2 (`GoldenFiles`, `ContractNormalizer`) stay: DGS 11 keeps Jackson 2
       on the classpath anyway; the decision moves to step 08, where DGS 12 moves to Jackson 3 (Key decisions)
-- [ ] `spring-boot-properties-migrator` added for this step, nothing reported, then removed
-- [ ] `bootBuildImage` and the container start checked
-- [ ] Any `spring-boot-starter-classic` / Jackson 2 shim is logged as debt with a plan to remove it
+- [x] `spring-boot-properties-migrator` added for this step, nothing reported, then removed
+- [x] `bootBuildImage` and the container start checked (Liberica JRE 21.0.13, 619 MB)
+- [x] No `spring-boot-starter-classic` or Jackson 2 shim needed
 
 References: [Spring Boot 4.0 Migration Guide](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide),
-[Upgrading to Spring Framework 7.x](https://github.com/spring-projects/spring-framework/wiki/Upgrading-to-Spring-Framework-7.x),
+[Spring Framework 7.0 Release Notes](https://github.com/spring-projects/spring-framework/wiki/Spring-Framework-7.0-Release-Notes),
 [Spring Security 7 migration](https://docs.spring.io/spring-security/reference/migration/index.html),
 [OpenRewrite: Spring Boot 4.0](https://docs.openrewrite.org/recipes/java/spring/boot4/upgradespringboot_4_0-community-edition),
 [MyBatis Spring Boot Starter versions](https://mybatis.org/spring-boot-starter/mybatis-spring-boot-autoconfigure/)
@@ -341,7 +343,8 @@ step 07 is a pass-through on the way to 4.1 or 4.2, done first only because the 
       DGS and MyBatis releases compatible with it
 - [ ] Release notes of every minor up to the target read ("Upgrading from …" sections)
 - [ ] Zero deprecation warnings before each minor bump
-- [ ] Compatibility shims from 07 removed
+- [ ] Compatibility shims from 07 removed (none were needed)
+- [ ] DGS codegen 8.8.0 → latest, once the Boot BOM gives the Jackson 2 version it requires (moved from step 07)
 - [ ] Decision on `jjwt-jackson` (moved from step 07) logged in `MIGRATION.md`: DGS 12 moves to Jackson 3, so it may be
       the last library that keeps Jackson 2 on the classpath; the test tools (`GoldenFiles`, `ContractNormalizer`)
       moved to Jackson 3 if Jackson 2 leaves the test classpath
