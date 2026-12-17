@@ -100,6 +100,9 @@ One line per decision with its reason; extended during the steps.
 - **A tool bump never downgrades what the Boot BOM manages below the tool's own requirement:** DGS codegen stays on
   7.0.3 on Boot 3.5, because every 8.x requires Kotlin 2.x and the Boot 3.5 BOM gives 1.9.25; 8.x comes with Boot 4.
   The Gradle 9 deprecation it leaves is recorded until then (step 06).
+- **`jjwt-jackson` stays on Jackson 2 in step 07:** jjwt has no Jackson 3 support, and DGS 11 keeps Jackson 2 on the
+  classpath anyway, so replacing it now would not remove Jackson 2. Decided in step 08, where DGS 12 moves to
+  Jackson 3; the test tools (`GoldenFiles`, `ContractNormalizer`) follow then too (step 07).
 - **Runtime measured in proportion:** a quick check at every step, a full measurement only in steps 00, 10 and 11; no
   load test.
 
@@ -571,6 +574,41 @@ Branch `migrate/06-java21`, started 2026-12-16, closed 2026-12-16, pull request 
 - Division of work: as planned. I made the Gradle, Spotless, codegen, toolchain and Mockito changes; Claude ran the
   checks, compared the generated code, found the Kotlin downgrade and wrote the documentation.
 - Time spent: about 3 h.
+
+### Step 07: Spring Boot 3.5.16 → 4.0.10
+
+Branch `migrate/07-boot4.0`, started 2026-12-17.
+
+**Before the change**
+
+- Goal: Boot 4.0.10 on Java 21: Spring Framework 7, Jackson 3, modular starters, Spring Security 7, JUnit 6, DGS 11.
+  One commit per cause: jjwt (on Boot 3.5), the Boot 4 bump with its dependencies, test packages, Jackson 3, DGS
+  codegen. Tests before the step: 158. Estimate: about 5 h (4–6.5 h).
+- Applies to this project
+  ([Boot 4.0 Migration Guide](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide),
+  [Upgrading to Spring Framework 7.x](https://github.com/spring-projects/spring-framework/wiki/Upgrading-to-Spring-Framework-7.x),
+  [DGS releases](https://github.com/Netflix/dgs-framework/releases); versions checked on Maven Central on 2026-12-17):
+  - jjwt 0.11.2 → 0.13.0 (the 0.12 API, moved from step 05) → `DefaultJwtService`, `build.gradle`.
+  - Boot plugin 4.0.10; Gradle 8.14.9 is enough. BOM: Kotlin 2.2.21, Jackson 3.1.8 (and `jackson-2-bom` 2.21.8),
+    JUnit 6.0.3, graphql-java 25.1, Flyway 11.14.1; no `rest-assured` version any more → `build.gradle`.
+  - Modular starters: `spring-boot-starter-webmvc`, `spring-boot-starter-flyway` (Flyway is not auto-configured from
+    `flyway-core` alone), `spring-boot-starter-webmvc-test`, `spring-boot-starter-security-test` → `build.gradle`.
+    Test annotations in new packages (`@WebMvcTest` in 8 classes, `@AutoConfigureTestDatabase`,
+    `ValidationAutoConfiguration`) → `src/test`.
+  - DGS 11.1.0 (built on Boot 4.0.0, still on Jackson 2; Jackson 3 comes with DGS 12), MyBatis starter 4.0.1,
+    rest-assured 6.x pinned, DGS codegen 8.9.0 (Kotlin 2.2.0, given by the BOM) → `build.gradle`.
+  - Jackson 3 (`com.fasterxml.jackson` → `tools.jackson`, except the annotations): `JacksonCustomizations`,
+    `ErrorResourceSerializer` and `@JsonSerialize` on `ErrorResource`, `GraphQlConfig` (Jackson 2 `ObjectMapper` and
+    `MappingJackson2HttpMessageConverter`; Boot 4 auto-configures a `JsonMapper`) → `src/main`.
+  - Spring Security 7: `PathPatternRequestMatcher` behind `requestMatchers(String)` → `WebSecurityConfig`, verified.
+- Expected: REST and GraphQL golden files unchanged; the Gradle `Convention` warning gone with codegen 8.9.0; test
+  count 158.
+- Risks: the old Jackson 2 classes still compile (DGS 11 and `jjwt-jackson` bring Jackson 2), but Spring stops using
+  them, so dates, the 422 error shape and GraphQL requests (400, as in step 05) change silently; other Jackson 3
+  defaults (`FAIL_ON_NULL_FOR_PRIMITIVES`) change request handling; `spring.jackson.deserialization.*` renamed or
+  ignored; JUnit 6 needs `junit-platform-launcher` on Gradle 8.14; DGS 11.1.0 against graphql-java 25.1 of the
+  Boot 4.0.10 BOM; DGS errors change again (golden files); Jackson 2 missing from the test compile classpath for
+  `GoldenFiles` and `ContractNormalizer`.
 
 ## Accepted API changes
 
