@@ -93,6 +93,11 @@ tasks.named('clean') {
     }
 }
 
+codegen {
+    // generated code doesn't use graphql-dgs-codegen-shared-core, which in version 8.9.0 gives Jackson 2 with higher version than Boot BOM does
+    clientCoreConventionsEnabled = false
+}
+
 tasks.named('generateJava') {
     schemaPaths = ["${projectDir}/src/main/resources/schema"] // List of directories containing schema files
     packageName = 'io.spring.graphql' // The package name to use to generate sources
