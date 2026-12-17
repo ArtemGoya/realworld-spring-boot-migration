@@ -660,6 +660,28 @@ Branch `migrate/07-boot4.0`, started 2026-12-17, closed 2026-12-17, pull request
   golden files; Claude ran the OpenRewrite recipe for the test imports, the checks and the documentation.
 - Time spent: about 4.5 h.
 
+### Step 08: Spring Boot 4.0.10 → 4.2.0 (through 4.1.3)
+
+Branch `migrate/08-boot4.x`, started 2026-12-17.
+
+**Before the change**
+
+- Goal: Boot 4.2.0 through 4.1.3, DGS 12 (Jackson 3), DGS codegen 8.9.0, MyBatis starter 4.1.0; the target and the
+  order of the commits in "Step 08" of `MIGRATION-PLAN.md`. Tests before the step: 158. Estimate: about 4–5 h.
+
+**After the change**
+
+- Problems:
+  - **DGS codegen 8.9.0 still downgraded Jackson 2 on Boot 4.1 and 4.2**: step 07 expected a later BOM to give
+    Jackson 2.22+, but 4.1.3 and 4.2.0 still give 2.21.8. The requirement comes from `graphql-dgs-codegen-shared-core`,
+    which the plugin adds to `implementation` by a convention
+    ([`ClientUtilsConventions`](https://github.com/Netflix/dgs-codegen/blob/v8.9.0/graphql-dgs-codegen-gradle/src/main/kotlin/com/netflix/graphql/dgs/codegen/gradle/ClientUtilsConventions.kt),
+    switched by `clientCoreConventionsEnabled` in
+    [`CodegenPlugin`](https://github.com/Netflix/dgs-codegen/blob/v8.9.0/graphql-dgs-codegen-gradle/src/main/kotlin/com/netflix/graphql/dgs/codegen/gradle/CodegenPlugin.kt));
+    the project generates no client code and does not use it. Fix: the convention switched off (own commit, on
+    codegen 8.8.0: compiles, generated code identical, `shared-core` gone from the runtime classpath), then codegen
+    8.9.0 (generated code identical again, no Gradle warnings).
+
 ## Accepted API changes
 
 Every changed golden file of the contract tests, with the step, the reason and the date of the approval.
