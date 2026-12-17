@@ -1,7 +1,6 @@
 {
   "status" : 404,
   "body" : {
-    "type" : "about:blank",
     "title" : "Not Found",
     "status" : 404,
     "detail" : "No static resource articles.",
