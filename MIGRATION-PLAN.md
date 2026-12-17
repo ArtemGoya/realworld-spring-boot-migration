@@ -285,7 +285,8 @@ References: [Gradle compatibility matrix](https://docs.gradle.org/current/usergu
 ## Step 07: Spring Boot 3.5 → 4.0
 
 One commit per cause, in this order: jjwt (still on Boot 3.5, green), the Boot 4 bump with its dependencies (does not
-compile, as the bump in step 04), test packages, Jackson 3, DGS codegen. Target versions checked on 2026-12-17.
+compile, as the bump in step 04), test packages, Jackson 3, `HttpStatus` constant, DGS codegen. Target versions
+checked on 2026-12-17.
 Details and results: "Step 07" in `MIGRATION.md`.
 
 - [ ] jjwt 0.11.2 → 0.13.0 (the 0.12 API; moved from step 05) as the first commit, on Boot 3.5:
@@ -299,11 +300,14 @@ Details and results: "Step 07" in `MIGRATION.md`.
       `dependencyInsight`), `mybatis-spring-boot-starter` and `-test` 3.0.5 → 4.0.1 (built on Boot 4.0.1)
 - [ ] rest-assured pinned explicitly to the latest 6.x: the Boot 4 BOM no longer manages it; 6.x supports Spring
       Framework 7, 7.0 renames the artifacts (`json-path-gpath`)
-- [ ] Test annotations moved to the modular packages (`@WebMvcTest` in 8 classes, `@AutoConfigureTestDatabase`,
-      `ValidationAutoConfiguration`, `@LocalServerPort` if moved): mechanical, OpenRewrite (`rewrite-spring` through
-      `migration/rewrite.gradle`) if a narrow recipe exists, otherwise IntelliJ
-- [ ] `junit-platform-launcher` on `testRuntimeOnly` only if JUnit 6 does not start on Gradle 8.14 without it
-      (`spring-boot-starter-test` 4.0 does not bring it)
+- [ ] Test annotations moved to the modular packages (`@WebMvcTest` in 8 classes, `@AutoConfigureTestDatabase` in 2,
+      `ValidationAutoConfiguration` in 1; `@LocalServerPort` stays in `spring-boot-test`): OpenRewrite
+      `org.openrewrite.java.spring.boot4.MigrateAutoconfigurePackages` (rewrite-spring 6.36.1) through
+      `migration/rewrite.gradle`, imports only, 10 files in `src/test`
+- [ ] `junit-platform-launcher`: not added, 6.0.3 is already on the test runtime classpath (`dependencyInsight`)
+- [ ] `HttpStatus.UNPROCESSABLE_ENTITY` → `UNPROCESSABLE_CONTENT` in `CustomizeExceptionHandler` (4 places): deprecated
+      in Spring Framework 7 after the rename of 422 in RFC 9110; own commit, contract tests checked (status 422
+      unchanged)
 - [ ] Jackson 3 (`tools.jackson`, renamed classes) in the three classes that use databind: `JacksonCustomizations`,
       `ErrorResourceSerializer` with `@JsonSerialize` on `ErrorResource`, and `GraphQlConfig` (injects the Jackson 2
       `ObjectMapper` and creates `MappingJackson2HttpMessageConverter`; Boot 4 has a `JsonMapper` bean instead, so
