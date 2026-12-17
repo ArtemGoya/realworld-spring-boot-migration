@@ -610,6 +610,19 @@ Branch `migrate/07-boot4.0`, started 2026-12-17.
   Boot 4.0.10 BOM; DGS errors change again (golden files); Jackson 2 missing from the test compile classpath for
   `GoldenFiles` and `ContractNormalizer`.
 
+**After the change**
+
+- Problems:
+  - **The contract tests fail when run on their own** (`--tests 'io.spring.contract.rest.*'`: 44 of 49; found when
+    recording golden files): `sqlSessionFactory` fails with `Illegal access: this web application instance has been
+    stopped already. Could not load [mapper/]`. `MybatisProperties` (mybatis-spring-boot-autoconfigure 3.0.5 and 4.0.1)
+    creates its `PathMatchingResourcePatternResolver` in a static initializer, so it keeps the thread context class
+    loader of the first use. In a contract test that happens while the embedded Tomcat starts (`JwtTokenFilter` →
+    `UserRepository` → `SqlSessionFactory`), under the class loader of that web app, which is stopped when the context
+    of the first test class closes. In the whole suite a test without Tomcat loads the class first, so CI is green.
+    Not a regression: the same run fails on `main` (step 06). Fix: none in this step; the contract tests are recorded
+    and run with the whole suite (`CLAUDE.md`), the cause is in the backlog.
+
 ## Accepted API changes
 
 Every changed golden file of the contract tests, with the step, the reason and the date of the approval.
@@ -623,7 +636,7 @@ Every changed golden file of the contract tests, with the step, the reason and t
 | 05 | 2 errors of `GraphQLCustomizeExceptionHandler`: `graphql/users/login-with-wrong-password.json`, `graphql/articles/create-article-with-empty-fields.json` | `errors[0].locations: []` removed; the rest unchanged | DGS 8.5.4 `TypedGraphQLError` keeps `locations` as `null` unless set, and its `toSpecification()` leaves out a `null` field (source of the tags v8.5.3 and v8.5.4; not in the release notes). Accepted on 2026-12-16, same reasons |
 | 05 | `rest/security/articles-with-trailing-slash.json` | `GET /articles/`: status 404 unchanged; Boot error body (`timestamp`, `status`, `error`, `path`) → `ProblemDetail` (`type`, `title`, `status`, `detail`, `instance`) | Spring Framework 6.1 `ResourceHttpRequestHandler` throws `NoResourceFoundException` instead of `sendError(404)`, and `CustomizeExceptionHandler` (a `ResponseEntityExceptionHandler`) answers it with a `ProblemDetail`; applies to every unknown path. Accepted on 2026-12-16: the same mechanism as the malformed body errors in step 04; keeping the old body would mean overriding `handleNoResourceFoundException` |
 | 07 | 3 `ProblemDetail` bodies: `rest/errors/login-with-malformed-body.json`, `rest/errors/register-without-root-object.json`, `rest/security/articles-with-trailing-slash.json` | `"type": "about:blank"` removed; status, `title`, `detail`, `instance` and `Content-Type` unchanged (keys now in alphabetical order, the Jackson 3 default; `STRICT` ignores the order) | Spring Framework 7 no longer sets `type` to `about:blank` by default, and its Jackson mixin (`@JsonInclude(NON_EMPTY)`) leaves the `null` out ([spring-framework#35294](https://github.com/spring-projects/spring-framework/pull/35294); reported as [#36908](https://github.com/spring-projects/spring-framework/issues/36908), closed as expected). Accepted on 2026-12-17: RFC 9457 defines a missing `type` as `about:blank`, so the meaning is unchanged; keeping the field would mean overriding the framework default, as in steps 04 and 05 |
-| 07 | No golden file (the value is a placeholder): the format check `ERROR_TIMESTAMP` in `ContractNormalizer`, used by the default Boot error body of 7 contract tests (404 and 403) | `timestamp`: `2026-12-17T13:28:30.569+00:00` → `2026-12-17T13:28:30.569Z`; the check now expects `Z`, the same format as the API dates (`API_TIMESTAMP`) | Boot still puts a `java.util.Date` into `DefaultErrorAttributes`; Jackson 3 writes it with `Z` for UTC, Jackson 2 wrote `+00:00` (checked with `new Date(0)` on both). Accepted on 2026-12-17: both are ISO 8601 for the same instant; keeping the old format would need `spring.jackson.use-jackson2-defaults` or an own date format, a workaround for the whole mapper. An assertion of the test code changed, recorded here as the migration rules require |
+| 07 | No golden file (the value is a placeholder): the format check `ERROR_TIMESTAMP` in `ContractNormalizer`, used by the default Boot error body of 7 contract tests (404 and 403), and its unit test `ContractNormalizerTest.should_accept_the_timestamp_format_of_the_spring_boot_error_body` | `timestamp`: `2026-12-17T13:28:30.569+00:00` → `2026-12-17T13:28:30.569Z`; the check now expects `Z`, the same format as the API dates (`API_TIMESTAMP`), and the input of the unit test is in the new format | Boot still puts a `java.util.Date` into `DefaultErrorAttributes`; Jackson 3 writes it with `Z` for UTC, Jackson 2 wrote `+00:00` (checked with `new Date(0)` on both). Accepted on 2026-12-17: both are ISO 8601 for the same instant; keeping the old format would need `spring.jackson.use-jackson2-defaults` or an own date format, a workaround for the whole mapper. An assertion of the test code changed, recorded here as the migration rules require |
 
 ## Debts
 
@@ -650,6 +663,10 @@ files change and the change goes to "Accepted API changes".
   `localContext`, `ArticleDatafetcher.getCommentArticle` expects `CommentData`). API change; found in step 01.
 - One point of view in GraphQL `Profile.feed`: `favorited` is computed for the profile owner, `author.following` for
   the viewer. API change; found in step 01.
+- Contract tests independent of the test order: run on their own they fail, because the static
+  `ResourcePatternResolver` of `MybatisProperties` keeps the class loader of the first stopped Tomcat (step 07,
+  "After the change"). Options: one shared context for all contract test classes, a test that loads the class first,
+  or an issue for mybatis-spring-boot. Found in step 07.
 - Contract test for 415 (`POST /users` with `text/plain`): since Spring Framework 6 it answers with a `ProblemDetail`
   body instead of an empty one, and no test guards it. Found in step 04.
 - One shape of GraphQL errors: since DGS 8 the errors of the default handler carry `locations`, those of
