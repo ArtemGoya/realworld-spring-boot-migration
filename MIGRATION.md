@@ -681,6 +681,20 @@ Branch `migrate/08-boot4.x`, started 2026-12-17.
     the project generates no client code and does not use it. Fix: the convention switched off (own commit, on
     codegen 8.8.0: compiles, generated code identical, `shared-core` gone from the runtime classpath), then codegen
     8.9.0 (generated code identical again, no Gradle warnings).
+  - **DGS 12.0.1 on Boot 4.0.10 did not start** (83 of 156 tests failed, every one with the full context):
+    `NoClassDefFoundError: com/jayway/jsonpath/spi/json/Jackson3JsonProvider` in `Jackson3DgsJsonMapper`. Every DGS
+    12.x requires json-path 3.0.0, the first version with Jackson 3 support
+    ([json-path 3.0.0](https://github.com/json-path/JsonPath/releases/tag/json-path-3.0.0)); the dependency management
+    plugin applies the Boot BOM, which gives 2.10.0 up to Boot 4.1.3 (`dependencyInsight`: `3.0.0 -> 2.10.0`,
+    selected by rule; [Managing dependencies](https://docs.spring.io/spring-boot/gradle-plugin/managing-dependencies.html)).
+    DGS itself is built on its own platform with 3.0.0, so it does not see the conflict. Fix: not committed; the order
+    of the step changed instead: Boot 4.1 with DGS 11.1, then DGS 12.2.0 together with Boot 4.2.0, the first BOM with
+    json-path 3.0.0. Overriding `json-path.version` on 4.0/4.1 was rejected: it would also move Spring HATEOAS and
+    MockMvc to a json-path they were not built on, and would be a workaround recorded as debt.
+- Where Claude was wrong (so far): the plan checked which Boot DGS 12 was built on, but not its dependencies against
+  the BOM (json-path), the same kind of miss as codegen in step 07; it expected the Boot 4.1/4.2 BOM to give Jackson
+  2.22+ for codegen 8.9.0; it claimed that Jackson 3 in DGS changes how `@InputArgument` is mapped (not confirmed,
+  removed from the plan).
 
 ## Accepted API changes
 

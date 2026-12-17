@@ -344,8 +344,8 @@ Target: **Boot 4.2.0 through 4.1.3**, minor by minor as in step 05. 4.2 has OSS 
 built on Boot 4.1.0, with no release on 4.2 yet. If 4.2 causes problems, the step stays on 4.1.3. Versions checked
 on 2026-12-17.
 
-One commit per cause, in this order: codegen (on Boot 4.0), DGS 12 (on Boot 4.0), Boot 4.1, Boot 4.2, jjwt and the
-test tools, then the image and the docs.
+One commit per cause, in this order: codegen (on Boot 4.0), Boot 4.1 (still with DGS 11.1), Boot 4.2 together with
+DGS 12, jjwt and the test tools, then the image and the docs.
 
 - [ ] Target logged in `MIGRATION.md` (Key decisions): 4.2.0 through 4.1.3, OSS support, DGS and MyBatis compatibility
 - [ ] Release notes of every minor up to the target read ("Upgrading from …" sections of 4.1 and 4.2)
@@ -358,13 +358,17 @@ test tools, then the image and the docs.
       `shared-core` to `implementation` only through its client convention (`ClientUtilsConventions`), and the
       generated code does not use it (no `com.netflix.graphql.dgs.client` imports). Switched off with
       `codegen { clientCoreConventionsEnabled = false }` in its own commit, the generated code compared, then 8.9.0
-- [ ] DGS 11.1.0 → 12.0.x on Boot 4.0, its own commit: DGS 12 uses Jackson 3 by default (`Jackson3DgsJsonMapper`), which
-      changes how GraphQL input arguments are mapped. No `graphql-dgs-jackson2` and no
-      `dgs.graphql.preferred-json-mapper` (compatibility shims). Then DGS 12.1.1 (built on Boot 4.1.1) with Boot 4.1 and
-      12.2.0 (Boot 4.2.0, graphql-java 26.1, Spring GraphQL 2.1) with Boot 4.2
-- [ ] Boot 4.0.10 → 4.1.3 with `mybatis-spring-boot-starter` and `-test` 4.0.1 → 4.1.0 (Flyway 12.4, Spring Security 7.1)
-- [ ] Boot 4.1.3 → 4.2.0 (Spring Framework 7.1, Spring Security 7.2, Flyway 12.11; SQLite is still part of
-      `flyway-core`)
+- [ ] Boot 4.0.10 → 4.1.3 with `mybatis-spring-boot-starter` and `-test` 4.0.1 → 4.1.0 (Flyway 12.4, Spring Security 7.1);
+      DGS stays on 11.1.0: the 4.1.3 BOM gives the same graphql-java (25.1), Spring GraphQL (2.0.7) and Spring
+      Framework (7.0.11) as 4.0.10
+- [ ] Boot 4.1.3 → 4.2.0 and DGS 11.1.0 → 12.2.0 (built on Boot 4.2.0) in one commit (Spring Framework 7.1, Spring
+      Security 7.2, Spring GraphQL 2.1, graphql-java 26.1, Flyway 12.11; SQLite is still part of `flyway-core`). DGS 12
+      cannot come earlier: every 12.x requires json-path 3.0.0 (`Jackson3JsonProvider`, used by `Jackson3DgsJsonMapper`),
+      and the BOM of Boot 4.0 and 4.1 downgrades it to 2.10.0 (`NoClassDefFoundError` at startup, tried with 12.0.1 on
+      Boot 4.0.10); 4.2.0 is the first BOM with 3.0.0. Overriding `json-path.version` earlier was rejected (it would
+      also move Spring HATEOAS and MockMvc to an untested json-path). DGS 11 is not kept on 4.2: it is built on
+      graphql-java 25, the 4.2 BOM gives 26.1. DGS 12 uses Jackson 3 by default (`Jackson3DgsJsonMapper`); no `graphql-dgs-jackson2`
+      and no `dgs.graphql.preferred-json-mapper` (compatibility shims)
 - [ ] Spring GraphQL 2.1 adds `spring.graphql.http.methods`, by default `POST` only: the contract tests do not cover
       `GET /graphql`, so it is checked by hand on Boot 4.0 and 4.2 in the quick runtime check
 - [ ] Decision on `jjwt-jackson` (moved from step 07) logged in `MIGRATION.md`: after codegen and DGS 12 it is probably
