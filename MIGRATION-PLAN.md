@@ -339,18 +339,50 @@ References: [Spring Boot 4.0 Migration Guide](https://github.com/spring-projects
 Boot 4.0 loses OSS support on 2026-12-31, so by the time step 07 is done it will most likely be out of support:
 step 07 is a pass-through on the way to 4.1 or 4.2, done first only because the 4.0 migration guide assumes 3.5 as the start.
 
-- [ ] Target chosen and logged: OSS support (4.0 until 2026-12-31, 4.1 until 2027-07-31, 4.2 until 2027-12-31),
-      DGS and MyBatis releases compatible with it
-- [ ] Release notes of every minor up to the target read ("Upgrading from …" sections)
-- [ ] Zero deprecation warnings before each minor bump
+Target: **Boot 4.2.0 through 4.1.3**, minor by minor as in step 05. 4.2 has OSS support until 2027-12-31 (4.1 until
+2027-07-31), and DGS 12.2.0 is built on Boot 4.2.0. Risks: 4.2.0 is a `.0` release (2026-11-19), and MyBatis 4.1.0 is
+built on Boot 4.1.0, with no release on 4.2 yet. If 4.2 causes problems, the step stays on 4.1.3. Versions checked
+on 2026-12-17.
+
+One commit per cause, in this order: codegen (on Boot 4.0), DGS 12 (on Boot 4.0), Boot 4.1, Boot 4.2, jjwt and the
+test tools, then the image and the docs.
+
+- [ ] Target logged in `MIGRATION.md` (Key decisions): 4.2.0 through 4.1.3, OSS support, DGS and MyBatis compatibility
+- [ ] Release notes of every minor up to the target read ("Upgrading from …" sections of 4.1 and 4.2)
+- [ ] Zero deprecation warnings before each minor bump; the 4.2 deprecations (`RestTemplate`/`TestRestTemplate`,
+      `spring.mvc.pathmatch.matching-strategy`, `server.forward-headers-strategy`, `server.tomcat.*` redirect
+      properties) are not used by the project (checked with grep)
 - [ ] Compatibility shims from 07 removed (none were needed)
-- [ ] DGS codegen 8.8.0 → latest, once the Boot BOM gives the Jackson 2 version it requires (moved from step 07)
-- [ ] Decision on `jjwt-jackson` (moved from step 07) logged in `MIGRATION.md`: DGS 12 moves to Jackson 3, so it may be
-      the last library that keeps Jackson 2 on the classpath; the test tools (`GoldenFiles`, `ContractNormalizer`)
-      moved to Jackson 3 if Jackson 2 leaves the test classpath
+- [ ] DGS codegen 8.8.0 → 8.9.0 (moved from step 07). The Boot BOM does not solve the conflict: 4.1 and 4.2 still give
+      Jackson 2.21.8, while the `graphql-dgs-codegen-shared-core` of 8.9.0 requires 2.22.4. The plugin adds
+      `shared-core` to `implementation` only through its client convention (`ClientUtilsConventions`), and the
+      generated code does not use it (no `com.netflix.graphql.dgs.client` imports). Switched off with
+      `codegen { clientCoreConventionsEnabled = false }` in its own commit, the generated code compared, then 8.9.0
+- [ ] DGS 11.1.0 → 12.0.x on Boot 4.0, its own commit: DGS 12 uses Jackson 3 by default (`Jackson3DgsJsonMapper`), which
+      changes how GraphQL input arguments are mapped. No `graphql-dgs-jackson2` and no
+      `dgs.graphql.preferred-json-mapper` (compatibility shims). Then DGS 12.1.1 (built on Boot 4.1.1) with Boot 4.1 and
+      12.2.0 (Boot 4.2.0, graphql-java 26.1, Spring GraphQL 2.1) with Boot 4.2
+- [ ] Boot 4.0.10 → 4.1.3 with `mybatis-spring-boot-starter` and `-test` 4.0.1 → 4.1.0 (Flyway 12.4, Spring Security 7.1)
+- [ ] Boot 4.1.3 → 4.2.0 (Spring Framework 7.1, Spring Security 7.2, Flyway 12.11; SQLite is still part of
+      `flyway-core`)
+- [ ] Spring GraphQL 2.1 adds `spring.graphql.http.methods`, by default `POST` only: the contract tests do not cover
+      `GET /graphql`, so it is checked by hand on Boot 4.0 and 4.2 in the quick runtime check
+- [ ] Decision on `jjwt-jackson` (moved from step 07) logged in `MIGRATION.md`: after codegen and DGS 12 it is probably
+      the only library that keeps Jackson 2 on the classpath (`dependencyInsight`). Proposal: keep it as recorded debt,
+      because jjwt has no Jackson 3 module and replacing the JSON library of token parsing is not forced by the bump;
+      `jjwt-gson` or a custom Jackson 3 `Serializer` go to the modernization backlog
+- [ ] The test tools (`GoldenFiles`, `ContractNormalizer`) moved to Jackson 3 if `com.fasterxml.jackson.databind`
+      leaves the test compile classpath (`jjwt-jackson` is `runtimeOnly`); then the move is forced, not optional
+- [ ] `bootBuildImage` and the container start checked. In Boot 4.2 the default builder changes to
+      `paketobuildpacks/ubuntu-resolute-builder` (the image changes), and the Spring Cloud Bindings of the Paketo
+      buildpack break startup. A workaround (`BP_SPRING_CLOUD_BINDINGS_DISABLED=true` or the old builder) only with
+      explicit approval and logged as debt; first check whether a newer buildpack has fixed it
 
 References: [Spring Boot 4.1 Release Notes](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.1-Release-Notes),
-[Spring Boot 4.2 Release Notes](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.2-Release-Notes)
+[Spring Boot 4.2 Release Notes](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.2-Release-Notes),
+[DGS 12.0.0 release](https://github.com/Netflix/dgs-framework/releases/tag/v12.0.0),
+[DGS 12.2.0 release](https://github.com/Netflix/dgs-framework/releases/tag/v12.2.0),
+[DGS codegen 8.9.0 release](https://github.com/Netflix/dgs-codegen/releases/tag/v8.9.0)
 
 ## Step 09: Java 21 → 25 (on Boot 4.x)
 
