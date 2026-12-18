@@ -73,6 +73,11 @@ abstract class MockitoAgentProvider implements CommandLineArgumentProvider {
     }
 }
 
+tasks.named("bootRun") {
+    // sqlite-jdbc loads its native library with System.load, restricted since JDK 24 (JEP 472)
+    jvmArgs '--enable-native-access=ALL-UNNAMED'
+}
+
 tasks.named('test') {
 	useJUnitPlatform()
     jvmArgumentProviders.add(objects.newInstance(MockitoAgentProvider).tap {
