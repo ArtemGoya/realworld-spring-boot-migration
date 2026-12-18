@@ -374,7 +374,9 @@ One commit per cause, in this order: codegen (on Boot 4.0), the contract test to
 - [ ] `GraphQlHttpHandler` constructor deprecated for removal in Spring GraphQL 2.1: `GraphQlConfig` moves to
       `GraphQlHttpHandler.builder(...)`
 - [ ] Spring GraphQL 2.1 adds `spring.graphql.http.methods`, by default `POST` only: the contract tests do not cover
-      `GET /graphql`, so it is checked by hand on Boot 4.0 and 4.2 in the quick runtime check
+      `GET /graphql`, so it is checked by hand on Boot 4.0 and 4.2 in the quick runtime check. Checked on 4.1.3 and
+      4.2.1: 405 with `Allow: POST` on both; the property has no effect, because the own `GraphQlHttpHandler` of
+      `GraphQlConfig` replaces the bean of Boot that reads it (`MIGRATION.md`, backlog)
 - [ ] Decision on `jjwt-jackson` (moved from step 07) logged in `MIGRATION.md`: after codegen and DGS 12 it is probably
       the only library that keeps Jackson 2 on the classpath (`dependencyInsight`). Proposal: keep it as recorded debt,
       because jjwt has no Jackson 3 module and replacing the JSON library of token parsing is not forced by the bump;

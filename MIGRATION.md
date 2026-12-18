@@ -710,6 +710,11 @@ Branch `migrate/08-boot4.x`, started 2026-12-17.
   read the Boot 4.2 release notes but not those of Spring Framework 7.1, so it missed the `instance` change of
   `ProblemDetail` and the deprecated `GraphQlHttpHandler` constructor (Spring GraphQL 2.1).
 - API changes: 3 `ProblemDetail` bodies lose `instance` (Spring Framework 7.1), see Accepted API changes.
+- `spring.graphql.http.methods` (new in Spring GraphQL 2.1) has no effect in this project: Boot reads it only in its
+  own `GraphQlHttpHandler` bean (`@ConditionalOnMissingBean` in `GraphQlWebMvcAutoConfiguration`), which the bean of
+  `GraphQlConfig` replaces, and the router takes the methods from the handler. The builder defaults to `POST`, as the
+  old constructor did, so nothing changes: `GET /graphql` → 405 with `Allow: POST` on 4.1.3 and on 4.2.1 (checked by
+  hand on 2026-12-18). Not forced by the bump, so left as it is (Modernization backlog).
 
 ## Accepted API changes
 
@@ -770,3 +775,6 @@ files change and the change goes to "Accepted API changes".
 - Remove `spring-boot-starter-hateoas`: nothing in `src` uses Spring HATEOAS. Found in step 07.
 - Health probes: Spring Boot Actuator (`/actuator/health`, liveness and readiness) for running in containers. Found in
   step 05.
+- Honour `spring.graphql.http.methods`: the own `GraphQlHttpHandler` of `GraphQlConfig` ignores it (always `POST`);
+  pass the methods of `GraphQlProperties` to the builder, or drop the own bean together with the global
+  `UNWRAP_ROOT_VALUE` (Key decisions, step 05). Found in step 08.
