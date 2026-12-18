@@ -23,11 +23,11 @@ of a production service would be done:
 | | Start | Now | Target |
 | --- | --- | --- | --- |
 | Java | 11 | 21 | 25 |
-| Spring Boot | 2.6.3 | 4.0.10 | 4.x |
+| Spring Boot | 2.6.3 | 4.2.1 | 4.2 |
 
-**Status:** step 07 (Spring Boot 3.5.16 → 4.0.10: Spring Framework 7, Jackson 3, Spring Security 7, DGS 11) done;
-the API is guarded by 83 contract tests (step 01, golden files in `src/test/resources/contract/`; every accepted change
-is listed in the migration log); next: step 08 (Spring Boot 4.0 → the chosen 4.x). Plan and status:
+**Status:** step 08 (Spring Boot 4.0.10 → 4.2.1 through 4.1.3: Spring Framework 7.1, DGS 12 on Jackson 3, Flyway 12)
+done; the API is guarded by 83 contract tests (step 01, golden files in `src/test/resources/contract/`; every accepted
+change is listed in the migration log); next: step 09 (Java 21 → 25). Plan and status:
 [MIGRATION-PLAN.md](MIGRATION-PLAN.md).
 Log: [MIGRATION.md](MIGRATION.md).
 

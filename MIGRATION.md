@@ -103,7 +103,12 @@ One line per decision with its reason; extended during the steps.
   instead of 8.9.0, whose Jackson 2.22 requirement the Boot 4.0 BOM (2.21) would downgrade.
 - **`jjwt-jackson` stays on Jackson 2 in step 07:** jjwt has no Jackson 3 support, and DGS 11 keeps Jackson 2 on the
   classpath anyway, so replacing it now would not remove Jackson 2. Decided in step 08, where DGS 12 moves to
-  Jackson 3; the test tools (`GoldenFiles`, `ContractNormalizer`) follow then too (step 07).
+  Jackson 3; the test tools (`GoldenFiles`, `ContractNormalizer`) follow then too (step 07). In step 08 the test
+  tools moved before the Boot 4.1 bump: their Jackson 2 came from Flyway 11, not from DGS. Decided in step 08:
+  `jjwt-jackson` stays, as the last source of Jackson 2, recorded in Debts.
+- **Boot 4.2.1 as the 4.x target, reached through 4.1.3:** 4.0 loses OSS support on 2026-12-31, 4.1 on 2027-07-31,
+  4.2 on 2027-12-31; DGS 12.2.0 is built on Boot 4.2, and DGS 12 cannot run on an earlier BOM (json-path 3.0.0).
+  MyBatis starter 4.1.0 (built on Boot 4.1) works on 4.2. The last patch of each minor, as in step 07 (step 08).
 - **Runtime measured in proportion:** a quick check at every step, a full measurement only in steps 00, 10 and 11; no
   load test.
 
@@ -660,6 +665,78 @@ Branch `migrate/07-boot4.0`, started 2026-12-17, closed 2026-12-17, pull request
   golden files; Claude ran the OpenRewrite recipe for the test imports, the checks and the documentation.
 - Time spent: about 4.5 h.
 
+### Step 08: Spring Boot 4.0.10 → 4.2.1 (through 4.1.3)
+
+Branch `migrate/08-boot4.x`, started 2026-12-17, closed 2026-12-18, pull request #11, tag `step-08-boot4.x`.
+
+**Before the change**
+
+- Goal: Boot 4.2.1 through 4.1.3 (4.2.0 in the first plan; 4.2.1 came out on 2026-12-17), DGS 12 (Jackson 3), DGS codegen 8.9.0, MyBatis starter 4.1.0; the target and the
+  order of the commits in "Step 08" of `MIGRATION-PLAN.md`. Tests before the step: 158. Estimate: about 4–5 h.
+
+**After the change**
+
+- Problems:
+  - **DGS codegen 8.9.0 still downgraded Jackson 2 on Boot 4.1 and 4.2**: step 07 expected a later BOM to give
+    Jackson 2.22+, but 4.1.3 and 4.2.0 still give 2.21.8. The requirement comes from `graphql-dgs-codegen-shared-core`,
+    which the plugin adds to `implementation` by a convention
+    ([`ClientUtilsConventions`](https://github.com/Netflix/dgs-codegen/blob/v8.9.0/graphql-dgs-codegen-gradle/src/main/kotlin/com/netflix/graphql/dgs/codegen/gradle/ClientUtilsConventions.kt),
+    switched by `clientCoreConventionsEnabled` in
+    [`CodegenPlugin`](https://github.com/Netflix/dgs-codegen/blob/v8.9.0/graphql-dgs-codegen-gradle/src/main/kotlin/com/netflix/graphql/dgs/codegen/gradle/CodegenPlugin.kt));
+    the project generates no client code and does not use it. Fix: the convention switched off (own commit, on
+    codegen 8.8.0: compiles, generated code identical, `shared-core` gone from the runtime classpath), then codegen
+    8.9.0 (generated code identical again, no Gradle warnings).
+  - **DGS 12.0.1 on Boot 4.0.10 did not start** (83 of 156 tests failed, every one with the full context):
+    `NoClassDefFoundError: com/jayway/jsonpath/spi/json/Jackson3JsonProvider` in `Jackson3DgsJsonMapper`. Every DGS
+    12.x requires json-path 3.0.0, the first version with Jackson 3 support
+    ([json-path 3.0.0](https://github.com/json-path/JsonPath/releases/tag/json-path-3.0.0)); the dependency management
+    plugin applies the Boot BOM, which gives 2.10.0 up to Boot 4.1.3 (`dependencyInsight`: `3.0.0 -> 2.10.0`,
+    selected by rule; [Managing dependencies](https://docs.spring.io/spring-boot/gradle-plugin/managing-dependencies.html)).
+    DGS itself is built on its own platform with 3.0.0, so it does not see the conflict. Fix: not committed; the order
+    of the step changed instead: Boot 4.1 with DGS 11.1, then DGS 12.2.0 together with Boot 4.2.0, the first BOM with
+    json-path 3.0.0. Overriding `json-path.version` on 4.0/4.1 was rejected: it would also move Spring HATEOAS and
+    MockMvc to a json-path they were not built on, and would be a workaround recorded as debt.
+  - **After the bump to Boot 4.1.3 the tests did not compile** (58 errors, `package com.fasterxml.jackson.databind does
+    not exist` in `GoldenFiles`, `ContractNormalizer` and `ContractNormalizerTest`). The contract test tools used
+    Jackson 2 without declaring it: it reached the test compile classpath only through `flyway-core` 11 (and
+    `graphql-dgs-codegen-shared-core` until the first commit of this step), and Flyway 12 of the Boot 4.1 BOM
+    depends on `tools.jackson` instead. Fix: the bump set aside, the three classes moved to Jackson 3 on Boot 4.0 with
+    OpenRewrite `UpgradeJackson_2_3` (`rewrite-jackson` 1.28.1, the last version on rewrite 8.88.0 of the init script;
+    [Migrating to Jackson 3](https://github.com/FasterXML/jackson/blob/main/jackson3/MIGRATING_TO_JACKSON_3.md)).
+    One line by hand: `deepCopy()` is no longer generic, so `ObjectNode result = value.deepCopy()` needs
+    `.asObject()` (a `JsonNodeException` with the node type instead of a bare `ClassCastException`). Golden files
+    unchanged in record mode, so the measuring tool changed without changing the measurement.
+- Where Claude was wrong: the plan checked which Boot DGS 12 was built on, but not its dependencies against
+  the BOM (json-path), the same kind of miss as codegen in step 07; it expected the Boot 4.1/4.2 BOM to give Jackson
+  2.22+ for codegen 8.9.0; it claimed that Jackson 3 in DGS changes how `@InputArgument` is mapped (not confirmed,
+  removed from the plan); in step 07 it assumed that DGS 11 kept Jackson 2 on the test compile classpath, without
+  checking `testCompileClasspath` (DGS brings it only at runtime, the test tools depended on Flyway 11); the plan
+  read the Boot 4.2 release notes but not those of Spring Framework 7.1, so it missed the `instance` change of
+  `ProblemDetail` and the deprecated `GraphQlHttpHandler` constructor (Spring GraphQL 2.1).
+- API changes: 3 `ProblemDetail` bodies lose `instance` (Spring Framework 7.1), see Accepted API changes.
+- `spring.graphql.http.methods` (new in Spring GraphQL 2.1) has no effect in this project: Boot reads it only in its
+  own `GraphQlHttpHandler` bean (`@ConditionalOnMissingBean` in `GraphQlWebMvcAutoConfiguration`), which the bean of
+  `GraphQlConfig` replaces, and the router takes the methods from the handler. The builder defaults to `POST`, as the
+  old constructor did, so nothing changes: `GET /graphql` → 405 with `Allow: POST` on 4.1.3 and on 4.2.1 (checked by
+  hand on 2026-12-18). Not forced by the bump, so left as it is (Modernization backlog).
+- Debts: `jjwt-jackson` keeps Jackson 2 on the runtime classpath, the last library that does (Debts).
+- Quick runtime check (Temurin 21.0.13.1): tests 158 / 0 skipped (unchanged); coverage without the generated DGS
+  types: lines 92.4 % (1125 of 1217, unchanged), instructions 92 %. Jar 58.8 → 59.8 MiB, 102 → 99 libraries: gone
+  `graphql-dgs-codegen-shared-core` and the Jackson 2 modules of DGS 11 (`jsr310`, `jdk8`, `parameter-names`),
+  `jackson-module-kotlin` 2 → 3, new `graphql-dgs-json-api`; the size grows mainly with Kotlin 2.2 → 2.4 of the BOM
+  (`kotlin-reflect` +0.46 MB, `kotlin-stdlib`, coroutines). Spring HATEOAS 3.2.0 of the BOM depends on
+  `spring-plugin-core` 4.2.0-RC1 (a release candidate in the jar; HATEOAS is unused, backlog). Image 619 → 604 MB:
+  the default builder of Boot 4.2 (stack `resolute.tiny`, Ubuntu 26.04), Liberica JRE 21.0.13; the container starts
+  with a writable SQLite path and `/tags` answers 200. The Spring Cloud Bindings problem of the Boot 4.2 release notes
+  did not show up (`paketo-buildpacks/spring-boot` 5.42.2), no workaround needed. Startup on a fresh database: Flyway
+  12.11 applies V1, no new warnings compared with step 07. `GET /graphql` unchanged (405, `Allow: POST`).
+- Compiler warnings (`-I migration/xlint.gradle`): only the `[unchecked]` one from step 00 (the deprecated
+  `GraphQlHttpHandler` constructor fixed). Gradle warnings (`--warning-mode all`): none.
+- Division of work: as planned. I made the codegen, Boot, DGS and `GraphQlConfig` changes, ran the OpenRewrite recipe
+  for the test tools (one line by hand) and edited the golden files by hand to a minimal diff; Claude proposed the
+  plan, diagnosed the failures, ran the checks and wrote the documentation.
+- Time spent: about 4 h.
+
 ## Accepted API changes
 
 Every changed golden file of the contract tests, with the step, the reason and the date of the approval.
@@ -674,6 +751,7 @@ Every changed golden file of the contract tests, with the step, the reason and t
 | 05 | `rest/security/articles-with-trailing-slash.json` | `GET /articles/`: status 404 unchanged; Boot error body (`timestamp`, `status`, `error`, `path`) → `ProblemDetail` (`type`, `title`, `status`, `detail`, `instance`) | Spring Framework 6.1 `ResourceHttpRequestHandler` throws `NoResourceFoundException` instead of `sendError(404)`, and `CustomizeExceptionHandler` (a `ResponseEntityExceptionHandler`) answers it with a `ProblemDetail`; applies to every unknown path. Accepted on 2026-12-16: the same mechanism as the malformed body errors in step 04; keeping the old body would mean overriding `handleNoResourceFoundException` |
 | 07 | 3 `ProblemDetail` bodies: `rest/errors/login-with-malformed-body.json`, `rest/errors/register-without-root-object.json`, `rest/security/articles-with-trailing-slash.json` | `"type": "about:blank"` removed; status, `title`, `detail`, `instance` and `Content-Type` unchanged (keys now in alphabetical order, the Jackson 3 default; `STRICT` ignores the order) | Spring Framework 7 no longer sets `type` to `about:blank` by default, and its Jackson mixin (`@JsonInclude(NON_EMPTY)`) leaves the `null` out ([spring-framework#35294](https://github.com/spring-projects/spring-framework/pull/35294); reported as [#36908](https://github.com/spring-projects/spring-framework/issues/36908), closed as expected). Accepted on 2026-12-17: RFC 9457 defines a missing `type` as `about:blank`, so the meaning is unchanged; keeping the field would mean overriding the framework default, as in steps 04 and 05 |
 | 07 | No golden file (the value is a placeholder): the format check `ERROR_TIMESTAMP` in `ContractNormalizer`, used by the default Boot error body of 7 contract tests (404 and 403), and its unit test `ContractNormalizerTest.should_accept_the_timestamp_format_of_the_spring_boot_error_body` | `timestamp`: `2026-12-17T13:28:30.569+00:00` → `2026-12-17T13:28:30.569Z`; the check now expects `Z`, the same format as the API dates (`API_TIMESTAMP`), and the input of the unit test is in the new format | Boot still puts a `java.util.Date` into `DefaultErrorAttributes`; Jackson 3 writes it with `Z` for UTC, Jackson 2 wrote `+00:00` (checked with `new Date(0)` on both). Accepted on 2026-12-17: both are ISO 8601 for the same instant; keeping the old format would need `spring.jackson.use-jackson2-defaults` or an own date format, a workaround for the whole mapper. An assertion of the test code changed, recorded here as the migration rules require |
+| 08 | 3 `ProblemDetail` bodies: `rest/errors/login-with-malformed-body.json`, `rest/errors/register-without-root-object.json`, `rest/security/articles-with-trailing-slash.json` | `"instance": <request path>` removed; status, `title`, `detail` and `Content-Type` unchanged | Spring Framework 7.1 no longer sets `instance` to the request path ([spring-framework#35969](https://github.com/spring-projects/spring-framework/issues/35969), [7.1 Release Notes](https://github.com/spring-projects/spring-framework/wiki/Spring-Framework-7.1-Release-Notes)). Accepted on 2026-12-18: `instance` is optional in RFC 9457 and identifies an occurrence of the problem, which a request path does not; the client knows the path it called. Keeping it would need an `ErrorResponse.Interceptor`, overriding the framework default, as rejected for `type` in step 07 |
 
 ## Debts
 
@@ -681,6 +759,7 @@ Approved workarounds that still have to be removed.
 
 | Step | Workaround | Why | Removed in |
 | --- | --- | --- | --- |
+| 08 | `jjwt-jackson` 0.13.0 keeps Jackson 2 (`jackson-databind` 2.21.9, `jackson-core`) on the runtime classpath, next to Jackson 3; since DGS 12 and Flyway 12 it is the only library that does (`dependencyInsight`, Boot 4.2.1) | jjwt has no Jackson 3 module; the JSON library of token signing and parsing is not changed by a version bump; runtime only, no project code uses Jackson 2. Approved on 2026-12-18 | When jjwt supports Jackson 3, or in step M (`jjwt-gson` or an own Jackson 3 `Serializer`/`Deserializer`, Modernization backlog) |
 
 ## Modernization backlog
 
@@ -715,6 +794,12 @@ files change and the change goes to "Accepted API changes".
   non-root); a writable path or an external database set from outside (`SPRING_DATASOURCE_URL`). Found in step 05.
 - Explicit charset for the JWT secret: `secret.getBytes()` in `DefaultJwtService` uses the default charset (UTF-8
   since JDK 18, before that Cp1252 on Windows); harmless while the secret is ASCII. Found in step 06.
-- Remove `spring-boot-starter-hateoas`: nothing in `src` uses Spring HATEOAS. Found in step 07.
+- Remove `spring-boot-starter-hateoas`: nothing in `src` uses Spring HATEOAS. Found in step 07. Since step 08 it also
+  brings `spring-plugin-core` 4.2.0-RC1 (a dependency of Spring HATEOAS 3.2.0) into the jar.
 - Health probes: Spring Boot Actuator (`/actuator/health`, liveness and readiness) for running in containers. Found in
   step 05.
+- Honour `spring.graphql.http.methods`: the own `GraphQlHttpHandler` of `GraphQlConfig` ignores it (always `POST`);
+  pass the methods of `GraphQlProperties` to the builder, or drop the own bean together with the global
+  `UNWRAP_ROOT_VALUE` (Key decisions, step 05). Found in step 08.
+- Jackson 2 off the classpath: replace `jjwt-jackson` with `jjwt-gson` or an own Jackson 3 `Serializer`/`Deserializer`
+  for jjwt (`Jwts.builder().json(...)`, `Jwts.parser().json(...)`), tokens checked to stay the same (Debts, step 08).

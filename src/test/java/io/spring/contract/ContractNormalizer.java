@@ -2,14 +2,14 @@ package io.spring.contract;
 
 import static org.junit.jupiter.api.Assertions.fail;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.fasterxml.jackson.databind.node.TextNode;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.regex.Pattern;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.node.StringNode;
 
 /**
  * Replaces values that change from run to run with placeholders, after checking their format.
@@ -53,7 +53,7 @@ public final class ContractNormalizer {
     if (node.isObject()) {
       ObjectNode object = (ObjectNode) node;
       List<String> names = new ArrayList<>();
-      object.fieldNames().forEachRemaining(names::add);
+      object.propertyNames().iterator().forEachRemaining(names::add);
       for (String name : names) {
         String fieldPath = path + "." + name;
         JsonNode value = object.get(name);
@@ -88,8 +88,8 @@ public final class ContractNormalizer {
         return placeholder(value, UUID, "<id>", path);
       case "path":
         // the request path of the default Spring Boot error body; ids in it change per run
-        return value.isTextual()
-            ? TextNode.valueOf(UUID_IN_TEXT.matcher(value.textValue()).replaceAll("<id>"))
+        return value.isString()
+            ? StringNode.valueOf(UUID_IN_TEXT.matcher(value.stringValue()).replaceAll("<id>"))
             : null;
       case "cursor":
         return value.isObject()
@@ -116,10 +116,10 @@ public final class ContractNormalizer {
 
   private static JsonNode placeholder(
       JsonNode value, Pattern format, String placeholder, String path) {
-    if (!value.isTextual() || !format.matcher(value.textValue()).matches()) {
+    if (!value.isString() || !format.matcher(value.stringValue()).matches()) {
       fail(path + " = " + value + " does not match the format " + format.pattern());
     }
-    return TextNode.valueOf(placeholder);
+    return StringNode.valueOf(placeholder);
   }
 
   /**
@@ -131,7 +131,7 @@ public final class ContractNormalizer {
     if (value.size() != 1 || !value.has("data")) {
       fail(path + " = " + value + " is not {\"data\": <timestamp>}");
     }
-    ObjectNode result = value.deepCopy();
+    ObjectNode result = value.deepCopy().asObject();
     result.set(
         "data", placeholder(value.get("data"), API_TIMESTAMP, "<timestamp>", path + ".data"));
     return result;

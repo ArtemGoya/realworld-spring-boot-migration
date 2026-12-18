@@ -18,6 +18,6 @@ class GraphQlConfig {
         jsonMapper.rebuild().disable(DeserializationFeature.UNWRAP_ROOT_VALUE).build();
     JacksonJsonHttpMessageConverter converter =
         new JacksonJsonHttpMessageConverter(graphQlJsonMapper);
-    return new GraphQlHttpHandler(webGraphQlHandler, converter);
+    return GraphQlHttpHandler.builder(webGraphQlHandler).messageConverter(converter).build();
   }
 }

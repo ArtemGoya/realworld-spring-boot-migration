@@ -3,7 +3,6 @@
   "body" : {
     "title" : "Not Found",
     "status" : 404,
-    "detail" : "No static resource articles.",
-    "instance" : "/articles/"
+    "detail" : "No static resource articles."
   }
 }
