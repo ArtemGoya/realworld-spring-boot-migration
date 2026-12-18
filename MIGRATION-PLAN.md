@@ -3,7 +3,7 @@
 Each step changes one thing, lives on its own branch, and is closed only when the build is green, the contract
 tests pass without changes to their golden files (or every change is recorded in `MIGRATION.md` and approved
 explicitly), and the quick runtime check shows no unexplained difference.
-The exact Spring Boot 4.x target is decided after step 07.
+The Spring Boot 4.x target, decided in step 08: 4.2.1.
 
 `main` is treated as production: every closed step is a pull request merged into `main` with a merge commit
 (the step's commits stay visible), then tagged and published as a GitHub Release with short notes.
@@ -21,7 +21,7 @@ There is no long-lived migration branch.
 | 05 | Boot 3.0 → 3.5 (minor by minor) | done | `migrate/05-boot3.5` | `step-05-boot3.5` |
 | 06 | Java 17 → 21 (on Boot 3.5) | done | `migrate/06-java21` | `step-06-java21` |
 | 07 | Boot 3.5 → 4.0 | done | `migrate/07-boot4.0` | `step-07-boot4.0` |
-| 08 | Boot 4.0 → chosen 4.x | todo | `migrate/08-boot4.x` | `step-08-boot4.x` |
+| 08 | Boot 4.0 → 4.2.1 (through 4.1.3) | done | `migrate/08-boot4.x` | `step-08-boot4.x` |
 | 09 | Java 21 → 25 (on Boot 4.x) | todo | `migrate/09-java25` | `step-09-java25` |
 | 10 | Summary of the migration (final README, documentation only) | todo | `migrate/10-summary` | `step-10-summary` |
 | M | Modernization (separate branches after 10) | todo | `modernize/<topic>` | `modernization` |
@@ -347,21 +347,21 @@ yet. If 4.2 causes problems, the step stays on 4.1.3. Versions checked on 2026-1
 One commit per cause, in this order: codegen (on Boot 4.0), the contract test tools on Jackson 3 (on Boot 4.0), Boot
 4.1 (still with DGS 11.1), Boot 4.2 together with DGS 12, the `jjwt-jackson` decision, then the image and the docs.
 
-- [ ] Target logged in `MIGRATION.md` (Key decisions): 4.2.1 through 4.1.3, OSS support, DGS and MyBatis compatibility
-- [ ] Release notes of every minor up to the target read ("Upgrading from …" sections of 4.1 and 4.2)
-- [ ] Zero deprecation warnings before each minor bump; the 4.2 deprecations (`RestTemplate`/`TestRestTemplate`,
+- [x] Target logged in `MIGRATION.md` (Key decisions): 4.2.1 through 4.1.3, OSS support, DGS and MyBatis compatibility
+- [x] Release notes of every minor up to the target read ("Upgrading from …" sections of 4.1 and 4.2)
+- [x] Zero deprecation warnings before each minor bump; the 4.2 deprecations (`RestTemplate`/`TestRestTemplate`,
       `spring.mvc.pathmatch.matching-strategy`, `server.forward-headers-strategy`, `server.tomcat.*` redirect
       properties) are not used by the project (checked with grep)
-- [ ] Compatibility shims from 07 removed (none were needed)
-- [ ] DGS codegen 8.8.0 → 8.9.0 (moved from step 07). The Boot BOM does not solve the conflict: 4.1 and 4.2 still give
+- [x] Compatibility shims from 07 removed (none were needed)
+- [x] DGS codegen 8.8.0 → 8.9.0 (moved from step 07). The Boot BOM does not solve the conflict: 4.1 and 4.2 still give
       Jackson 2.21.8, while the `graphql-dgs-codegen-shared-core` of 8.9.0 requires 2.22.4. The plugin adds
       `shared-core` to `implementation` only through its client convention (`ClientUtilsConventions`), and the
       generated code does not use it (no `com.netflix.graphql.dgs.client` imports). Switched off with
       `codegen { clientCoreConventionsEnabled = false }` in its own commit, the generated code compared, then 8.9.0
-- [ ] Boot 4.0.10 → 4.1.3 with `mybatis-spring-boot-starter` and `-test` 4.0.1 → 4.1.0 (Flyway 12.4, Spring Security 7.1);
+- [x] Boot 4.0.10 → 4.1.3 with `mybatis-spring-boot-starter` and `-test` 4.0.1 → 4.1.0 (Flyway 12.4, Spring Security 7.1);
       DGS stays on 11.1.0: the 4.1.3 BOM gives the same graphql-java (25.1), Spring GraphQL (2.0.7) and Spring
       Framework (7.0.11) as 4.0.10
-- [ ] Boot 4.1.3 → 4.2.1 and DGS 11.1.0 → 12.2.0 (built on Boot 4.2.0) in one commit (Spring Framework 7.1.1, Spring
+- [x] Boot 4.1.3 → 4.2.1 and DGS 11.1.0 → 12.2.0 (built on Boot 4.2.0) in one commit (Spring Framework 7.1.1, Spring
       Security 7.2.1, Spring GraphQL 2.1.1, graphql-java 26.2, Flyway 12.11; SQLite is still part of `flyway-core`). DGS 12
       cannot come earlier: every 12.x requires json-path 3.0.0 (`Jackson3JsonProvider`, used by `Jackson3DgsJsonMapper`),
       and the BOM of Boot 4.0 and 4.1 downgrades it to 2.10.0 (`NoClassDefFoundError` at startup, tried with 12.0.1 on
@@ -369,28 +369,29 @@ One commit per cause, in this order: codegen (on Boot 4.0), the contract test to
       also move Spring HATEOAS and MockMvc to an untested json-path). DGS 11 is not kept on 4.2: it is built on
       graphql-java 25, the 4.2 BOM gives 26.1. DGS 12 uses Jackson 3 by default (`Jackson3DgsJsonMapper`); no `graphql-dgs-jackson2`
       and no `dgs.graphql.preferred-json-mapper` (compatibility shims)
-- [ ] Spring Framework 7.1 no longer sets `instance` of `ProblemDetail` to the request path (#35969): 3 golden files
+- [x] Spring Framework 7.1 no longer sets `instance` of `ProblemDetail` to the request path (#35969): 3 golden files
       (the same as in step 07) lose `"instance"`, accepted on 2026-12-18 (`MIGRATION.md`); no `ErrorResponse.Interceptor`
-- [ ] `GraphQlHttpHandler` constructor deprecated for removal in Spring GraphQL 2.1: `GraphQlConfig` moves to
+- [x] `GraphQlHttpHandler` constructor deprecated for removal in Spring GraphQL 2.1: `GraphQlConfig` moves to
       `GraphQlHttpHandler.builder(...)`
-- [ ] Spring GraphQL 2.1 adds `spring.graphql.http.methods`, by default `POST` only: the contract tests do not cover
+- [x] Spring GraphQL 2.1 adds `spring.graphql.http.methods`, by default `POST` only: the contract tests do not cover
       `GET /graphql`, so it is checked by hand on Boot 4.0 and 4.2 in the quick runtime check. Checked on 4.1.3 and
       4.2.1: 405 with `Allow: POST` on both; the property has no effect, because the own `GraphQlHttpHandler` of
       `GraphQlConfig` replaces the bean of Boot that reads it (`MIGRATION.md`, backlog)
-- [ ] Decision on `jjwt-jackson` (moved from step 07) logged in `MIGRATION.md`: on Boot 4.2.1 with DGS 12 it is the
+- [x] Decision on `jjwt-jackson` (moved from step 07) logged in `MIGRATION.md`: on Boot 4.2.1 with DGS 12 it is the
       only library that keeps Jackson 2 on the classpath (`dependencyInsight`). Kept as recorded debt (decided on
       2026-12-18), because jjwt has no Jackson 3 module and replacing the JSON library of token parsing is not forced
       by the bump; `jjwt-gson` or a custom Jackson 3 `Serializer` go to the modernization backlog
-- [ ] The contract test tools (`GoldenFiles`, `ContractNormalizer`, `ContractNormalizerTest`) moved to Jackson 3 on
+- [x] The contract test tools (`GoldenFiles`, `ContractNormalizer`, `ContractNormalizerTest`) moved to Jackson 3 on
       Boot 4.0, before the 4.1 bump: forced by Flyway 12 (Boot 4.1), which moves from Jackson 2 to Jackson 3, and
       `flyway-core` was the only source of Jackson 2 on the test compile classpath. OpenRewrite
       `org.openrewrite.java.jackson.UpgradeJackson_2_3` (`rewrite-jackson` 1.28.1, added to `migration/rewrite.gradle`,
       built on rewrite 8.88.0 like the rest of the script), `deepCopy().asObject()` by hand; golden files unchanged
       in record mode
-- [ ] `bootBuildImage` and the container start checked. In Boot 4.2 the default builder changes to
+- [x] `bootBuildImage` and the container start checked. In Boot 4.2 the default builder changes to
       `paketobuildpacks/ubuntu-resolute-builder` (the image changes), and the Spring Cloud Bindings of the Paketo
       buildpack break startup. A workaround (`BP_SPRING_CLOUD_BINDINGS_DISABLED=true` or the old builder) only with
-      explicit approval and logged as debt; first check whether a newer buildpack has fixed it
+      explicit approval and logged as debt; first check whether a newer buildpack has fixed it. Result: image 604 MB
+      (stack `resolute.tiny`, Liberica JRE 21.0.13), the container starts, no bindings problem, no workaround
 
 References: [Spring Boot 4.1 Release Notes](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.1-Release-Notes),
 [Spring Boot 4.2 Release Notes](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.2-Release-Notes),

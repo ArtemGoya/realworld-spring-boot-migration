@@ -106,6 +106,9 @@ One line per decision with its reason; extended during the steps.
   Jackson 3; the test tools (`GoldenFiles`, `ContractNormalizer`) follow then too (step 07). In step 08 the test
   tools moved before the Boot 4.1 bump: their Jackson 2 came from Flyway 11, not from DGS. Decided in step 08:
   `jjwt-jackson` stays, as the last source of Jackson 2, recorded in Debts.
+- **Boot 4.2.1 as the 4.x target, reached through 4.1.3:** 4.0 loses OSS support on 2026-12-31, 4.1 on 2027-07-31,
+  4.2 on 2027-12-31; DGS 12.2.0 is built on Boot 4.2, and DGS 12 cannot run on an earlier BOM (json-path 3.0.0).
+  MyBatis starter 4.1.0 (built on Boot 4.1) works on 4.2. The last patch of each minor, as in step 07 (step 08).
 - **Runtime measured in proportion:** a quick check at every step, a full measurement only in steps 00, 10 and 11; no
   load test.
 
@@ -664,7 +667,7 @@ Branch `migrate/07-boot4.0`, started 2026-12-17, closed 2026-12-17, pull request
 
 ### Step 08: Spring Boot 4.0.10 → 4.2.1 (through 4.1.3)
 
-Branch `migrate/08-boot4.x`, started 2026-12-17.
+Branch `migrate/08-boot4.x`, started 2026-12-17, closed 2026-12-18, pull request #11, tag `step-08-boot4.x`.
 
 **Before the change**
 
@@ -703,7 +706,7 @@ Branch `migrate/08-boot4.x`, started 2026-12-17.
     One line by hand: `deepCopy()` is no longer generic, so `ObjectNode result = value.deepCopy()` needs
     `.asObject()` (a `JsonNodeException` with the node type instead of a bare `ClassCastException`). Golden files
     unchanged in record mode, so the measuring tool changed without changing the measurement.
-- Where Claude was wrong (so far): the plan checked which Boot DGS 12 was built on, but not its dependencies against
+- Where Claude was wrong: the plan checked which Boot DGS 12 was built on, but not its dependencies against
   the BOM (json-path), the same kind of miss as codegen in step 07; it expected the Boot 4.1/4.2 BOM to give Jackson
   2.22+ for codegen 8.9.0; it claimed that Jackson 3 in DGS changes how `@InputArgument` is mapped (not confirmed,
   removed from the plan); in step 07 it assumed that DGS 11 kept Jackson 2 on the test compile classpath, without
@@ -717,6 +720,22 @@ Branch `migrate/08-boot4.x`, started 2026-12-17.
   old constructor did, so nothing changes: `GET /graphql` → 405 with `Allow: POST` on 4.1.3 and on 4.2.1 (checked by
   hand on 2026-12-18). Not forced by the bump, so left as it is (Modernization backlog).
 - Debts: `jjwt-jackson` keeps Jackson 2 on the runtime classpath, the last library that does (Debts).
+- Quick runtime check (Temurin 21.0.13.1): tests 158 / 0 skipped (unchanged); coverage without the generated DGS
+  types: lines 92.4 % (1125 of 1217, unchanged), instructions 92 %. Jar 58.8 → 59.8 MiB, 102 → 99 libraries: gone
+  `graphql-dgs-codegen-shared-core` and the Jackson 2 modules of DGS 11 (`jsr310`, `jdk8`, `parameter-names`),
+  `jackson-module-kotlin` 2 → 3, new `graphql-dgs-json-api`; the size grows mainly with Kotlin 2.2 → 2.4 of the BOM
+  (`kotlin-reflect` +0.46 MB, `kotlin-stdlib`, coroutines). Spring HATEOAS 3.2.0 of the BOM depends on
+  `spring-plugin-core` 4.2.0-RC1 (a release candidate in the jar; HATEOAS is unused, backlog). Image 619 → 604 MB:
+  the default builder of Boot 4.2 (stack `resolute.tiny`, Ubuntu 26.04), Liberica JRE 21.0.13; the container starts
+  with a writable SQLite path and `/tags` answers 200. The Spring Cloud Bindings problem of the Boot 4.2 release notes
+  did not show up (`paketo-buildpacks/spring-boot` 5.42.2), no workaround needed. Startup on a fresh database: Flyway
+  12.11 applies V1, no new warnings compared with step 07. `GET /graphql` unchanged (405, `Allow: POST`).
+- Compiler warnings (`-I migration/xlint.gradle`): only the `[unchecked]` one from step 00 (the deprecated
+  `GraphQlHttpHandler` constructor fixed). Gradle warnings (`--warning-mode all`): none.
+- Division of work: as planned. I made the codegen, Boot, DGS and `GraphQlConfig` changes, ran the OpenRewrite recipe
+  for the test tools (one line by hand) and edited the golden files by hand to a minimal diff; Claude proposed the
+  plan, diagnosed the failures, ran the checks and wrote the documentation.
+- Time spent: about 4 h.
 
 ## Accepted API changes
 
@@ -775,7 +794,8 @@ files change and the change goes to "Accepted API changes".
   non-root); a writable path or an external database set from outside (`SPRING_DATASOURCE_URL`). Found in step 05.
 - Explicit charset for the JWT secret: `secret.getBytes()` in `DefaultJwtService` uses the default charset (UTF-8
   since JDK 18, before that Cp1252 on Windows); harmless while the secret is ASCII. Found in step 06.
-- Remove `spring-boot-starter-hateoas`: nothing in `src` uses Spring HATEOAS. Found in step 07.
+- Remove `spring-boot-starter-hateoas`: nothing in `src` uses Spring HATEOAS. Found in step 07. Since step 08 it also
+  brings `spring-plugin-core` 4.2.0-RC1 (a dependency of Spring HATEOAS 3.2.0) into the jar.
 - Health probes: Spring Boot Actuator (`/actuator/health`, liveness and readiness) for running in containers. Found in
   step 05.
 - Honour `spring.graphql.http.methods`: the own `GraphQlHttpHandler` of `GraphQlConfig` ignores it (always `POST`);
