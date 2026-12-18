@@ -104,7 +104,8 @@ One line per decision with its reason; extended during the steps.
 - **`jjwt-jackson` stays on Jackson 2 in step 07:** jjwt has no Jackson 3 support, and DGS 11 keeps Jackson 2 on the
   classpath anyway, so replacing it now would not remove Jackson 2. Decided in step 08, where DGS 12 moves to
   Jackson 3; the test tools (`GoldenFiles`, `ContractNormalizer`) follow then too (step 07). In step 08 the test
-  tools moved before the Boot 4.1 bump: their Jackson 2 came from Flyway 11, not from DGS.
+  tools moved before the Boot 4.1 bump: their Jackson 2 came from Flyway 11, not from DGS. Decided in step 08:
+  `jjwt-jackson` stays, as the last source of Jackson 2, recorded in Debts.
 - **Runtime measured in proportion:** a quick check at every step, a full measurement only in steps 00, 10 and 11; no
   load test.
 
@@ -715,6 +716,7 @@ Branch `migrate/08-boot4.x`, started 2026-12-17.
   `GraphQlConfig` replaces, and the router takes the methods from the handler. The builder defaults to `POST`, as the
   old constructor did, so nothing changes: `GET /graphql` → 405 with `Allow: POST` on 4.1.3 and on 4.2.1 (checked by
   hand on 2026-12-18). Not forced by the bump, so left as it is (Modernization backlog).
+- Debts: `jjwt-jackson` keeps Jackson 2 on the runtime classpath, the last library that does (Debts).
 
 ## Accepted API changes
 
@@ -738,6 +740,7 @@ Approved workarounds that still have to be removed.
 
 | Step | Workaround | Why | Removed in |
 | --- | --- | --- | --- |
+| 08 | `jjwt-jackson` 0.13.0 keeps Jackson 2 (`jackson-databind` 2.21.9, `jackson-core`) on the runtime classpath, next to Jackson 3; since DGS 12 and Flyway 12 it is the only library that does (`dependencyInsight`, Boot 4.2.1) | jjwt has no Jackson 3 module; the JSON library of token signing and parsing is not changed by a version bump; runtime only, no project code uses Jackson 2. Approved on 2026-12-18 | When jjwt supports Jackson 3, or in step M (`jjwt-gson` or an own Jackson 3 `Serializer`/`Deserializer`, Modernization backlog) |
 
 ## Modernization backlog
 
@@ -778,3 +781,5 @@ files change and the change goes to "Accepted API changes".
 - Honour `spring.graphql.http.methods`: the own `GraphQlHttpHandler` of `GraphQlConfig` ignores it (always `POST`);
   pass the methods of `GraphQlProperties` to the builder, or drop the own bean together with the global
   `UNWRAP_ROOT_VALUE` (Key decisions, step 05). Found in step 08.
+- Jackson 2 off the classpath: replace `jjwt-jackson` with `jjwt-gson` or an own Jackson 3 `Serializer`/`Deserializer`
+  for jjwt (`Jwts.builder().json(...)`, `Jwts.parser().json(...)`), tokens checked to stay the same (Debts, step 08).

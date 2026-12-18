@@ -377,10 +377,10 @@ One commit per cause, in this order: codegen (on Boot 4.0), the contract test to
       `GET /graphql`, so it is checked by hand on Boot 4.0 and 4.2 in the quick runtime check. Checked on 4.1.3 and
       4.2.1: 405 with `Allow: POST` on both; the property has no effect, because the own `GraphQlHttpHandler` of
       `GraphQlConfig` replaces the bean of Boot that reads it (`MIGRATION.md`, backlog)
-- [ ] Decision on `jjwt-jackson` (moved from step 07) logged in `MIGRATION.md`: after codegen and DGS 12 it is probably
-      the only library that keeps Jackson 2 on the classpath (`dependencyInsight`). Proposal: keep it as recorded debt,
-      because jjwt has no Jackson 3 module and replacing the JSON library of token parsing is not forced by the bump;
-      `jjwt-gson` or a custom Jackson 3 `Serializer` go to the modernization backlog
+- [ ] Decision on `jjwt-jackson` (moved from step 07) logged in `MIGRATION.md`: on Boot 4.2.1 with DGS 12 it is the
+      only library that keeps Jackson 2 on the classpath (`dependencyInsight`). Kept as recorded debt (decided on
+      2026-12-18), because jjwt has no Jackson 3 module and replacing the JSON library of token parsing is not forced
+      by the bump; `jjwt-gson` or a custom Jackson 3 `Serializer` go to the modernization backlog
 - [ ] The contract test tools (`GoldenFiles`, `ContractNormalizer`, `ContractNormalizerTest`) moved to Jackson 3 on
       Boot 4.0, before the 4.1 bump: forced by Flyway 12 (Boot 4.1), which moves from Jackson 2 to Jackson 3, and
       `flyway-core` was the only source of Jackson 2 on the test compile classpath. OpenRewrite
