@@ -20,5 +20,6 @@ rootProject {
   dependencies {
     rewrite("org.openrewrite.recipe:rewrite-migrate-java:3.41.0")
     rewrite("org.openrewrite.recipe:rewrite-spring:6.36.1")
+    rewrite("org.openrewrite.recipe:rewrite-jackson:1.28.1")
   }
 }

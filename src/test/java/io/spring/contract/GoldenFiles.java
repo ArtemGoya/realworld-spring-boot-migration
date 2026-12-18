@@ -2,13 +2,6 @@ package io.spring.contract;
 
 import static org.junit.jupiter.api.Assertions.fail;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.databind.node.NullNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.fasterxml.jackson.databind.node.TextNode;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -17,6 +10,14 @@ import org.json.JSONException;
 import org.skyscreamer.jsonassert.JSONAssert;
 import org.skyscreamer.jsonassert.JSONCompare;
 import org.skyscreamer.jsonassert.JSONCompareMode;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.SerializationFeature;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.NullNode;
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.node.StringNode;
 
 /**
  * Compares a normalized response with its golden file in {@code src/test/resources/contract/}.
@@ -35,7 +36,7 @@ public final class GoldenFiles {
 
   /** Own mapper, not the application's one: that one unwraps root values. */
   private static final ObjectMapper MAPPER =
-      new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT);
+      JsonMapper.builder().enable(SerializationFeature.INDENT_OUTPUT).build();
 
   private GoldenFiles() {}
 
@@ -93,8 +94,8 @@ public final class GoldenFiles {
     JsonNode json;
     try {
       json = MAPPER.readTree(body);
-    } catch (JsonProcessingException e) {
-      return TextNode.valueOf(body);
+    } catch (JacksonException e) {
+      return StringNode.valueOf(body);
     }
     return ContractNormalizer.normalize(json);
   }
@@ -102,7 +103,7 @@ public final class GoldenFiles {
   private static String toJson(JsonNode node) {
     try {
       return MAPPER.writeValueAsString(node) + "\n";
-    } catch (JsonProcessingException e) {
+    } catch (JacksonException e) {
       throw new IllegalStateException(e);
     }
   }
