@@ -114,7 +114,8 @@ One line per decision with its reason; extended during the steps.
   grants it explicitly, as the JEP intends, wherever the JVM starts: `--enable-native-access=ALL-UNNAMED` for the
   tests, `Enable-Native-Access: ALL-UNNAMED` in the `bootJar` manifest for `java -jar`, and the same flag through
   `JAVA_TOOL_OPTIONS` (Paketo `BPE_` variables) for the image, whose launcher does not use `java -jar`. Approved on
-  2026-12-18; not a debt, because no library version removes the need (step 09).
+  2026-12-18; not a debt, because no library version removes the need (step 09). `bootRun`, which starts the classes
+  and not the jar, got the same flag in step 10.
 - **Runtime measured in proportion:** a quick check at every step, a full measurement only in steps 00, 10 and 11; no
   load test.
 
@@ -877,6 +878,12 @@ Branch `migrate/10-summary`, started 2026-12-18, closed <2026-12-18>, pull reque
   - **The list of the step 00 rescan lost its columns**: the Trivy template with tabs was pasted into a terminal,
     which turned the tabs into spaces, so the sort by library did not work (the counts were right). Fix: the list
     generated again from the same JSON, with the template in a file.
+  - **`./gradlew bootRun` warns about native access** (`java.lang.System::load has been called by
+    org.sqlite.SQLiteJDBCLoader`), found while running the README commands: step 09 granted native access to the
+    tests, `java -jar` and the image, but `bootRun` starts the classes, not the jar, so the manifest attribute does not
+    apply ([JEP 472](https://openjdk.org/jeps/472)). Fix: `--enable-native-access=ALL-UNNAMED` in the `jvmArgs` of
+    `bootRun`, in its own commit. An exception to "documentation only", approved on 2026-12-19: it completes the
+    decision of step 09 (Key decisions) and the README promises a clean start.
 - `README.md` rewritten from the template: before/after stack table from the resolved versions, results with notes
   on what is not comparable (coverage, test time, image), migration path, four problems, the work with AI. The original
   README moved to `docs/UPSTREAM_README.md` (image paths `../`). Coverage: line coverage only (91.2 % → 92.4 %), the
@@ -885,8 +892,10 @@ Branch `migrate/10-summary`, started 2026-12-18, closed <2026-12-18>, pull reque
 - Where Claude was wrong: in the planning it described the security problem of step 03 as 422 responses turned into
   401/403 (it was 403 responses losing their JSON body; corrected from this log while writing the README); the first
   README draft said that no successful response changed (`GET /articles/` went 200 → 404; corrected before the
-  review); it gave a command with a tab-separated template to paste into a terminal instead of a template file.
-- Division of work: I ran the image build, the measurement and the rescan, and decided on the content of the README.
+  review); it gave a command with a tab-separated template to paste into a terminal instead of a template file; in
+  step 09 it planned and checked native access for the tests, `java -jar` and the image, but not for `bootRun`.
+- Division of work: I ran the image build, the measurement and the rescan, decided on the content of the README and
+  made the `bootRun` fix.
   Claude prepared the worktree of `step-00-baseline` and built its jar, checked the results, and wrote the plan, the
   README draft and this entry on my request.
 - Time spent: 4 h.

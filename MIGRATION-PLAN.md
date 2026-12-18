@@ -23,7 +23,7 @@ There is no long-lived migration branch.
 | 07 | Boot 3.5 → 4.0 | done | `migrate/07-boot4.0` | `step-07-boot4.0` |
 | 08 | Boot 4.0 → 4.2.1 (through 4.1.3) | done | `migrate/08-boot4.x` | `step-08-boot4.2` |
 | 09 | Java 21 → 25 (on Boot 4.2.1) | done | `migrate/09-java25` | `step-09-java25` |
-| 10 | Summary of the migration (final README, documentation only) | todo | `migrate/10-summary` | `step-10-summary` |
+| 10 | Summary of the migration (final README, documentation only) | done | `migrate/10-summary` | `step-10-summary` |
 | M | Modernization (separate branches after 10) | todo | `modernize/<topic>` | `modernization` |
 | 11 | Summary of the modernization (README update, documentation only) | todo | `modernize/summary` | `step-11-modernization-summary` |
 
@@ -434,29 +434,29 @@ References: [Gradle compatibility matrix](https://docs.gradle.org/current/usergu
 ## Step 10: summary of the migration
 
 Documentation only: no change in `src/main`, `build.gradle` or the tests. The final README template is kept outside
-the repository.
+the repository. Details and results: "Step 10" in `MIGRATION.md`.
 
-- [ ] Full runtime measurement of the final migration state recorded into `migration/baseline/step-10/` and compared
+- [x] Full runtime measurement of the final migration state recorded into `migration/baseline/step-10/` and compared
       with step 00, known vulnerabilities included (see Baseline → Runtime baseline); the image built with
       `bootBuildImage` before the measurement, on a clean working tree
-- [ ] Known vulnerabilities compared on the same Trivy database: the boot jar of `step-00-baseline` built again (on
+- [x] Known vulnerabilities compared on the same Trivy database: the boot jar of `step-00-baseline` built again (on
       JDK 11) and scanned on the same day as the final jar, because the counts in step 00 depend on the database of
       that day; both counts and the libraries whose findings are gone go to the README. Scope stated: libraries in the
       boot jar, not the image layers; findings left in the final jar listed with their fix version
-- [ ] Accepted API changes listed with `git diff step-01-contract-tests -- src/test/resources/contract/` and checked
+- [x] Accepted API changes listed with `git diff step-01-contract-tests -- src/test/resources/contract/` and checked
       against "Accepted API changes" in `MIGRATION.md` (12 golden files, checked before the step)
-- [ ] `README.md` rewritten for the final state from the template, replacing the "About this project" section:
+- [x] `README.md` rewritten for the final state from the template, replacing the "About this project" section:
       before/after stack table, metrics against the step 00 runtime baseline, migration path with pull requests and
       releases, the most interesting `MIGRATION.md` entries, where Claude's suggestions were wrong or incomplete.
       "Modernization after the migration" left out until step 11
-- [ ] README "Results": line coverage only, with a note on the `@Generated` exclusions (Lombok, DGS codegen 8); the
+- [x] README "Results": line coverage only, with a note on the `@Generated` exclusions (Lombok, DGS codegen 8); the
       test count next to the `clean test` time (68 → 158 tests); image size "before" N/A with its reason; a row of
       known vulnerabilities (Critical / High) with the Trivy version and database date
-- [ ] README stack table from the resolved versions (`dependencies --configuration runtimeClasspath`), with a note on
+- [x] README stack table from the resolved versions (`dependencies --configuration runtimeClasspath`), with a note on
       the Jackson 2 debt of `jjwt-jackson`
-- [ ] README "Getting started" commands run once as written, `docker run` with a writable SQLite path
+- [x] README "Getting started" commands run once as written, `docker run` with a writable SQLite path
       (`SPRING_DATASOURCE_URL`) and the image name used by `migration/measure.sh`
-- [ ] Original README moved to `docs/UPSTREAM_README.md` (in its own commit) and linked in the Credits section; its
+- [x] Original README moved to `docs/UPSTREAM_README.md` (in its own commit) and linked in the Credits section; its
       relative image paths fixed (`../`), the "(this project)" notes left out
 - [ ] Every link of the README (pull requests, tags, `MIGRATION.md` anchors, images) checked after the push
 
