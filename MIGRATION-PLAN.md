@@ -22,7 +22,7 @@ There is no long-lived migration branch.
 | 06 | Java 17 → 21 (on Boot 3.5) | done | `migrate/06-java21` | `step-06-java21` |
 | 07 | Boot 3.5 → 4.0 | done | `migrate/07-boot4.0` | `step-07-boot4.0` |
 | 08 | Boot 4.0 → 4.2.1 (through 4.1.3) | done | `migrate/08-boot4.x` | `step-08-boot4.2` |
-| 09 | Java 21 → 25 (on Boot 4.x) | todo | `migrate/09-java25` | `step-09-java25` |
+| 09 | Java 21 → 25 (on Boot 4.2.1) | done | `migrate/09-java25` | `step-09-java25` |
 | 10 | Summary of the migration (final README, documentation only) | todo | `migrate/10-summary` | `step-10-summary` |
 | M | Modernization (separate branches after 10) | todo | `modernize/<topic>` | `modernization` |
 | 11 | Summary of the modernization (README update, documentation only) | todo | `modernize/summary` | `step-11-modernization-summary` |
@@ -400,12 +400,36 @@ References: [Spring Boot 4.1 Release Notes](https://github.com/spring-projects/s
 [DGS 12.2.0 release](https://github.com/Netflix/dgs-framework/releases/tag/v12.2.0),
 [DGS codegen 8.9.0 release](https://github.com/Netflix/dgs-codegen/releases/tag/v8.9.0)
 
-## Step 09: Java 21 → 25 (on Boot 4.x)
+## Step 09: Java 21 → 25 (on Boot 4.2.1)
 
-- [ ] Gradle 9.1.0+ (first version that supports Java 25 both as a toolchain and to run on); Boot 4.x accepts Gradle 9
-- [ ] Toolchain and CI on JDK 25
-- [ ] Lombok still processed (annotation processing is off by default since JDK 23; Lombok is already an explicit `annotationProcessor`)
-- [ ] No `sun.misc.Unsafe` memory-access warnings at startup (JDK 24); if present, the library causing them is bumped
+One commit per cause, in this order: Gradle 9 and then Spotless with google-java-format (both still on JDK 21), the
+toolchain and CI on JDK 25, native access of `sqlite-jdbc`. `./gradlew clean test spotlessCheck` passed after each.
+Locally on Temurin 25.0.5.1, the same distribution as in CI. Details and results: "Step 09" in `MIGRATION.md`.
+
+- [x] Gradle wrapper 8.14.9 → 9.9.4, the latest (9.1.0 is the first that supports Java 25 as a toolchain and to run
+      on). Its default JaCoCo 0.8.15 supports Java 25 (0.8.14+ needed), so no `jacoco.toolVersion`
+- [x] Spotless 6.25.0 → 8.12.0: 6.25.0 calls `Configuration.setVisible`, deprecated within Gradle 9.x (removed in 11)
+- [x] google-java-format 1.19.2 → 1.36.1 (on JVM 25 Spotless needs 1.30.0+; 1.37.0 does not work with Spotless). The
+      formatting is unchanged, so no `spotlessApply` commit
+- [x] Toolchain and CI on JDK 25
+- [x] Lombok still processed (annotation processing is off by default since JDK 23; Lombok is already an explicit
+      `annotationProcessor`)
+- [x] No `sun.misc.Unsafe` memory-access warnings (JDK 24, JEP 498) in the compiler output, the tests or at startup
+- [x] Native access of `sqlite-jdbc` (JDK 24, JEP 472) granted in the tests, the `bootJar` manifest and the image
+      (`BPE_APPEND_JAVA_TOOL_OPTIONS`); approved on 2026-12-18, recorded in Key decisions
+- [x] Coverage totals moved with javac 25 (null check of the enclosing instance in inner class constructors,
+      JDK-8164714); percentages unchanged
+- [x] `bootBuildImage`: Liberica JRE 25.0.5, image 741 MB (the JRE layer grows 208 → 277 MB); the container starts
+      without warnings
+- [x] No new language or framework features
+
+References: [Gradle compatibility matrix](https://docs.gradle.org/current/userguide/compatibility.html),
+[Upgrading to Gradle 9.0](https://docs.gradle.org/current/userguide/upgrading_major_version_9.html),
+[Upgrading within Gradle 9.x](https://docs.gradle.org/9.9.4/userguide/upgrading_version_9.html),
+[Spotless Gradle changes](https://github.com/diffplug/spotless/blob/main/plugin-gradle/CHANGES.md),
+[JDK 25 release notes](https://www.oracle.com/java/technologies/javase/25-relnote-issues.html),
+[JEP 472](https://openjdk.org/jeps/472), [JEP 498](https://openjdk.org/jeps/498),
+[JDK-8164714](https://bugs.openjdk.org/browse/JDK-8164714)
 
 ## Step 10: summary of the migration
 

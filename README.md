@@ -22,12 +22,13 @@ of a production service would be done:
 
 | | Start | Now | Target |
 | --- | --- | --- | --- |
-| Java | 11 | 21 | 25 |
+| Java | 11 | 25 | 25 |
 | Spring Boot | 2.6.3 | 4.2.1 | 4.2 |
 
-**Status:** step 08 (Spring Boot 4.0.10 → 4.2.1 through 4.1.3: Spring Framework 7.1, DGS 12 on Jackson 3, Flyway 12)
-done; the API is guarded by 83 contract tests (step 01, golden files in `src/test/resources/contract/`; every accepted
-change is listed in the migration log); next: step 09 (Java 21 → 25). Plan and status:
+**Status:** step 09 (Java 21 → 25 on Spring Boot 4.2.1: Gradle 9.9, Spotless 8 with google-java-format 1.36,
+native access of the SQLite driver declared for JDK 25) done, the last step that changes code; the API is guarded by
+83 contract tests (step 01, golden files in `src/test/resources/contract/`; every accepted change is listed in the
+migration log); next: step 10 (summary of the migration). Plan and status:
 [MIGRATION-PLAN.md](MIGRATION-PLAN.md).
 Log: [MIGRATION.md](MIGRATION.md).
 
@@ -82,7 +83,7 @@ It uses a ~~H2 in-memory database~~ sqlite database (for easy local test without
 
 # Getting started
 
-> **Note (this project):** the current step needs Java 21 (see "About this project" above).
+> **Note (this project):** the current step needs Java 25 (see "About this project" above).
 
 You'll need Java 11 installed.
 
