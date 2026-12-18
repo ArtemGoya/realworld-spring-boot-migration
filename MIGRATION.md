@@ -911,6 +911,9 @@ files change and the change goes to "Accepted API changes".
   step 00, and the size of an image depends mostly on its base image and JRE, not on the migration. Found in step 10.
 - Database for the container: the default `jdbc:sqlite:dev.db` cannot be written in the Paketo image (`/workspace`,
   non-root); a writable path or an external database set from outside (`SPRING_DATASOURCE_URL`). Found in step 05.
+- Bump `sqlite-jdbc` 3.36.0.3 (pinned in `build.gradle` since step 00, not managed by the Boot BOM, so no step
+  moved it): the only Critical/High finding of Trivy in the final jar, CVE-2023-32697 (High), fixed in 3.41.2.2.
+  Flyway with SQLite and the contract tests checked after the bump. Found in step 10.
 - Explicit charset for the JWT secret: `secret.getBytes()` in `DefaultJwtService` uses the default charset (UTF-8
   since JDK 18, before that Cp1252 on Windows); harmless while the secret is ASCII. Found in step 06.
 - Remove `spring-boot-starter-hateoas`: nothing in `src` uses Spring HATEOAS. Found in step 07. Since step 08 it also
