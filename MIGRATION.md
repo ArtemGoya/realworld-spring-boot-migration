@@ -827,7 +827,7 @@ Branch `migrate/09-java25`, started 2026-12-18, closed 2026-12-18, pull request 
 
 ### Step 10: summary of the migration
 
-Branch `migrate/10-summary`, started 2026-12-18.
+Branch `migrate/10-summary`, started 2026-12-18, closed <2026-12-18>, pull request #14, tag `step-10-summary`.
 
 **Before the change**
 
@@ -852,6 +852,44 @@ Branch `migrate/10-summary`, started 2026-12-18.
   59.8 MiB, image 741 MB).
 - Risks: links to `MIGRATION.md` sections (the GitHub anchors of headings with `→` and dots); relative image paths of
   the original README after its move to `docs/`; the README commands (`docker run` needs a writable SQLite path).
+
+**After the change**
+
+- Full runtime measurement (`migration/baseline/step-10/`, Temurin 25.0.5.1, commit `04a2787`), compared with step 00:
+  - Tests: 68 → 158 / 0 skipped; `./gradlew clean test` 21.5 → 41.3 s (the 83 contract tests start the application
+    per test class, Key decisions).
+  - Startup ("Started … in"): 4.35 → 3.35 s. Live heap after startup 21.1 → 29.4 MiB, working set 185 → 256 MiB:
+    higher, not investigated (indicative, default JVM settings). G1 picks 4 MB regions instead of 2 MB on JDK 25
+    (`vm-flags.txt`), and `GC.heap_info` of JDK 25 no longer prints the Metaspace, so that part is not comparable with
+    the same method.
+  - Boot jar 68.9 → 59.8 MiB; image N/A → 707 MiB (the 741 MB of step 09: `docker image ls` counts decimal MB). The
+    image date `1980-01-01` comes from the reproducible builds of the buildpacks.
+  - Startup log: Flyway 12.11.0 applies V1; the only warning is the generated security password (backlog).
+- Known vulnerabilities (Trivy 0.77.0, database of 2026-12-18, jar only): 21 Critical / 69 High → 0 / 1. The step 00
+  jar was built again from `step-00-baseline` on Temurin 11 (same size as in step 00) and scanned with the same
+  database (`--skip-db-update --skip-java-db-update`): the same 90 findings as with the database of 2026-12-11
+  (`trivy-step-00-rescan.txt`). Gone: Tomcat 9 (29), Spring Framework 5.3, Jackson 2.13, Spring Security 5.6,
+  graphql-java 17, snakeyaml, protobuf and others. Left: CVE-2023-32697 (High) in `sqlite-jdbc` 3.36.0.3, pinned in
+  `build.gradle` outside the Boot BOM, so no step moved it; in the Modernization backlog.
+- API changes: none in this step. `git diff step-01-contract-tests -- src/test/resources/contract/` lists 12 of 85
+  golden files, all in "Accepted API changes" (11 error responses and `GET /articles/` with a trailing slash).
+- Problems:
+  - **The list of the step 00 rescan lost its columns**: the Trivy template with tabs was pasted into a terminal,
+    which turned the tabs into spaces, so the sort by library did not work (the counts were right). Fix: the list
+    generated again from the same JSON, with the template in a file.
+- `README.md` rewritten from the template: before/after stack table from the resolved versions, results with notes
+  on what is not comparable (coverage, test time, image), migration path, four problems, the work with AI. The original
+  README moved to `docs/UPSTREAM_README.md` (image paths `../`). Coverage: line coverage only (91.2 % → 92.4 %), the
+  rise explained by the `@Generated` exclusions. A `Dockerfile` and the `sqlite-jdbc` bump went to the backlog.
+- Debts: none new; `jjwt-jackson` (step 08) stays, noted in the README.
+- Where Claude was wrong: in the planning it described the security problem of step 03 as 422 responses turned into
+  401/403 (it was 403 responses losing their JSON body; corrected from this log while writing the README); the first
+  README draft said that no successful response changed (`GET /articles/` went 200 → 404; corrected before the
+  review); it gave a command with a tab-separated template to paste into a terminal instead of a template file.
+- Division of work: I ran the image build, the measurement and the rescan, and decided on the content of the README.
+  Claude prepared the worktree of `step-00-baseline` and built its jar, checked the results, and wrote the plan, the
+  README draft and this entry on my request.
+- Time spent: 4 h.
 
 ## Accepted API changes
 
