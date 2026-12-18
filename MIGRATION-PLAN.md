@@ -344,8 +344,8 @@ Target: **Boot 4.2.0 through 4.1.3**, minor by minor as in step 05. 4.2 has OSS 
 built on Boot 4.1.0, with no release on 4.2 yet. If 4.2 causes problems, the step stays on 4.1.3. Versions checked
 on 2026-12-17.
 
-One commit per cause, in this order: codegen (on Boot 4.0), Boot 4.1 (still with DGS 11.1), Boot 4.2 together with
-DGS 12, jjwt and the test tools, then the image and the docs.
+One commit per cause, in this order: codegen (on Boot 4.0), the contract test tools on Jackson 3 (on Boot 4.0), Boot
+4.1 (still with DGS 11.1), Boot 4.2 together with DGS 12, the `jjwt-jackson` decision, then the image and the docs.
 
 - [ ] Target logged in `MIGRATION.md` (Key decisions): 4.2.0 through 4.1.3, OSS support, DGS and MyBatis compatibility
 - [ ] Release notes of every minor up to the target read ("Upgrading from …" sections of 4.1 and 4.2)
@@ -375,8 +375,12 @@ DGS 12, jjwt and the test tools, then the image and the docs.
       the only library that keeps Jackson 2 on the classpath (`dependencyInsight`). Proposal: keep it as recorded debt,
       because jjwt has no Jackson 3 module and replacing the JSON library of token parsing is not forced by the bump;
       `jjwt-gson` or a custom Jackson 3 `Serializer` go to the modernization backlog
-- [ ] The test tools (`GoldenFiles`, `ContractNormalizer`) moved to Jackson 3 if `com.fasterxml.jackson.databind`
-      leaves the test compile classpath (`jjwt-jackson` is `runtimeOnly`); then the move is forced, not optional
+- [ ] The contract test tools (`GoldenFiles`, `ContractNormalizer`, `ContractNormalizerTest`) moved to Jackson 3 on
+      Boot 4.0, before the 4.1 bump: forced by Flyway 12 (Boot 4.1), which moves from Jackson 2 to Jackson 3, and
+      `flyway-core` was the only source of Jackson 2 on the test compile classpath. OpenRewrite
+      `org.openrewrite.java.jackson.UpgradeJackson_2_3` (`rewrite-jackson` 1.28.1, added to `migration/rewrite.gradle`,
+      built on rewrite 8.88.0 like the rest of the script), `deepCopy().asObject()` by hand; golden files unchanged
+      in record mode
 - [ ] `bootBuildImage` and the container start checked. In Boot 4.2 the default builder changes to
       `paketobuildpacks/ubuntu-resolute-builder` (the image changes), and the Spring Cloud Bindings of the Paketo
       buildpack break startup. A workaround (`BP_SPRING_CLOUD_BINDINGS_DISABLED=true` or the old builder) only with

@@ -103,7 +103,8 @@ One line per decision with its reason; extended during the steps.
   instead of 8.9.0, whose Jackson 2.22 requirement the Boot 4.0 BOM (2.21) would downgrade.
 - **`jjwt-jackson` stays on Jackson 2 in step 07:** jjwt has no Jackson 3 support, and DGS 11 keeps Jackson 2 on the
   classpath anyway, so replacing it now would not remove Jackson 2. Decided in step 08, where DGS 12 moves to
-  Jackson 3; the test tools (`GoldenFiles`, `ContractNormalizer`) follow then too (step 07).
+  Jackson 3; the test tools (`GoldenFiles`, `ContractNormalizer`) follow then too (step 07). In step 08 the test
+  tools moved before the Boot 4.1 bump: their Jackson 2 came from Flyway 11, not from DGS.
 - **Runtime measured in proportion:** a quick check at every step, a full measurement only in steps 00, 10 and 11; no
   load test.
 
@@ -691,10 +692,21 @@ Branch `migrate/08-boot4.x`, started 2026-12-17.
     of the step changed instead: Boot 4.1 with DGS 11.1, then DGS 12.2.0 together with Boot 4.2.0, the first BOM with
     json-path 3.0.0. Overriding `json-path.version` on 4.0/4.1 was rejected: it would also move Spring HATEOAS and
     MockMvc to a json-path they were not built on, and would be a workaround recorded as debt.
+  - **After the bump to Boot 4.1.3 the tests did not compile** (58 errors, `package com.fasterxml.jackson.databind does
+    not exist` in `GoldenFiles`, `ContractNormalizer` and `ContractNormalizerTest`). The contract test tools used
+    Jackson 2 without declaring it: it reached the test compile classpath only through `flyway-core` 11 (and
+    `graphql-dgs-codegen-shared-core` until the first commit of this step), and Flyway 12 of the Boot 4.1 BOM
+    depends on `tools.jackson` instead. Fix: the bump set aside, the three classes moved to Jackson 3 on Boot 4.0 with
+    OpenRewrite `UpgradeJackson_2_3` (`rewrite-jackson` 1.28.1, the last version on rewrite 8.88.0 of the init script;
+    [Migrating to Jackson 3](https://github.com/FasterXML/jackson/blob/main/jackson3/MIGRATING_TO_JACKSON_3.md)).
+    One line by hand: `deepCopy()` is no longer generic, so `ObjectNode result = value.deepCopy()` needs
+    `.asObject()` (a `JsonNodeException` with the node type instead of a bare `ClassCastException`). Golden files
+    unchanged in record mode, so the measuring tool changed without changing the measurement.
 - Where Claude was wrong (so far): the plan checked which Boot DGS 12 was built on, but not its dependencies against
   the BOM (json-path), the same kind of miss as codegen in step 07; it expected the Boot 4.1/4.2 BOM to give Jackson
   2.22+ for codegen 8.9.0; it claimed that Jackson 3 in DGS changes how `@InputArgument` is mapped (not confirmed,
-  removed from the plan).
+  removed from the plan); in step 07 it assumed that DGS 11 kept Jackson 2 on the test compile classpath, without
+  checking `testCompileClasspath` (DGS brings it only at runtime, the test tools depended on Flyway 11).
 
 ## Accepted API changes
 
