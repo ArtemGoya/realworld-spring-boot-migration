@@ -109,6 +109,12 @@ One line per decision with its reason; extended during the steps.
 - **Boot 4.2.1 as the 4.x target, reached through 4.1.3:** 4.0 loses OSS support on 2026-12-31, 4.1 on 2027-07-31,
   4.2 on 2027-12-31; DGS 12.2.0 is built on Boot 4.2, and DGS 12 cannot run on an earlier BOM (json-path 3.0.0).
   MyBatis starter 4.1.0 (built on Boot 4.1) works on 4.2. The last patch of each minor, as in step 07 (step 08).
+- **Native access of sqlite-jdbc is declared, not hidden:** since JDK 24 the JVM warns when `sqlite-jdbc` loads its
+  native library ([JEP 472](https://openjdk.org/jeps/472)), and a later JDK will deny it by default. The project
+  grants it explicitly, as the JEP intends, wherever the JVM starts: `--enable-native-access=ALL-UNNAMED` for the
+  tests, `Enable-Native-Access: ALL-UNNAMED` in the `bootJar` manifest for `java -jar`, and the same flag through
+  `JAVA_TOOL_OPTIONS` (Paketo `BPE_` variables) for the image, whose launcher does not use `java -jar`. Approved on
+  2026-12-18; not a debt, because no library version removes the need (step 09).
 - **Runtime measured in proportion:** a quick check at every step, a full measurement only in steps 00, 10 and 11; no
   load test.
 
@@ -739,7 +745,7 @@ Branch `migrate/08-boot4.x`, started 2026-12-17, closed 2026-12-18, pull request
 
 ### Step 09: Java 21 → 25 (on Boot 4.2.1)
 
-Branch `migrate/09-java25`, started 2026-12-18.
+Branch `migrate/09-java25`, started 2026-12-18, closed 2026-12-18, pull request #13, tag `step-09-java25`.
 
 **Before the change**
 
@@ -773,6 +779,51 @@ Branch `migrate/09-java25`, started 2026-12-18.
   count 158; coverage as in step 08 (lines 92.4 %, instructions 92 %); no new compiler warnings; the image runs JRE 25.
 - Risks: Gradle 9.9 is new (released 2026-12-10); a gjf bump reformats many files; Spotless 6.25.0 with a newer gjf;
   the native access flag in the Paketo image (not started with `java -jar`); JaCoCo or the Mockito agent on JDK 25.
+
+**After the change**
+
+- Problems:
+  - **Spotless 6.25.0 warns on Gradle 9.9** (`The Configuration.setVisible(boolean) method has been deprecated. This
+    is scheduled to be removed in Gradle 11`, from `GradleProvisioner`): Gradle deprecated `visible` within 9.x
+    ([upgrading within 9.x](https://docs.gradle.org/9.9.4/userguide/upgrading_version_9.html#deprecate-visible-property)),
+    so `--warning-mode all` on 8.14.9 could not show it. Fix: Spotless 8.12.0 (the call is gone since 8.10.3,
+    [#3053](https://github.com/diffplug/spotless/pull/3053)), in the same commit as google-java-format.
+  - **google-java-format 1.37.0 failed on every file** (`NoSuchMethodError: JavaFormatterOptions$Style.valueOf`):
+    1.37.0 replaced the `Style` enum with an experimental configurable class, stabilized only in 2.0.0 (no 1.38.0 was
+    published), and the Spotless glue still calls `valueOf`
+    ([`GoogleJavaFormatStep`](https://github.com/diffplug/spotless/blob/main/lib/src/main/java/com/diffplug/spotless/java/GoogleJavaFormatStep.java),
+    [spotless#3151](https://github.com/diffplug/spotless/issues/3151)). Fix: 1.36.1, the last stable 1.x and above
+    the JVM 25 minimum (1.30.0). It formats every file exactly as 1.19.2 did, so the planned reformat commit was empty
+    and dropped.
+  - **JNI warning from `sqlite-jdbc` on JDK 25** (`java.lang.System::load has been called by
+    org.sqlite.SQLiteJDBCLoader`) in the tests, at `java -jar` and in the container: JNI is restricted since JDK 24
+    ([JEP 472](https://openjdk.org/jeps/472)). Fix: native access granted in all three places (Key decisions). The
+    manifest attribute is not enough for the image: the Paketo launcher starts the application from `/workspace`, not
+    with `java -jar`. The JVM accepts the flag from `JAVA_TOOL_OPTIONS`, checked in a container.
+- API changes: none (`git diff main -- src/test/resources/contract/` empty).
+- Quick runtime check (Temurin 25.0.5.1):
+  - Tests: 158 / 0 skipped (unchanged).
+  - Coverage: lines 92.4 % (1112 of 1203), instructions 92 % (4394 of 4763). The totals moved because of javac 25,
+    with the same sources: 22 anonymous `new HashMap<>() {{ put(...); }}` classes get an
+    `Objects.requireNonNull` of the enclosing instance (+3 instructions each), and their `return` maps to the line of
+    `new` (one line fewer each) ([JDK-8164714](https://bugs.openjdk.org/browse/JDK-8164714)). Compared class by
+    class with a JDK 21 build of the same commit and with `javap`.
+  - Jar: 59.8 MiB (unchanged).
+  - Image: 604 → 741 MB. Built with the same builder as a JDK 21 image of the previous commit: only the Liberica JRE
+    layer differs (208 → 277 MB, JRE 25.0.5), plus the 28.7 kB `environment-variables` layer. The container starts
+    and `/tags` answers 200.
+  - Startup on a fresh database: Flyway applies V1, no warnings; no `sun.misc.Unsafe` warnings
+    ([JEP 498](https://openjdk.org/jeps/498)) in the compiler output, the tests or the startup log.
+- Gradle warnings (`--warning-mode all`): none after Spotless 8.12.0. Compiler warnings
+  (`-I migration/xlint.gradle`): only the `[unchecked]` one from step 00.
+- Debts: none.
+- Where Claude was wrong: it took a clean `--warning-mode all` on Gradle 8.14.9 as proof that the plugins work on
+  Gradle 9, but deprecations added within 9.x cannot show up on 8.14; it proposed the newest google-java-format 1.x
+  without checking that Spotless supports it; it expected the google-java-format bump to reformat many files (none).
+- Division of work: I made the Gradle, Spotless and google-java-format, toolchain and CI changes. Claude found the
+  causes of the failures, ran the checks and the comparisons (coverage, image), wrote the native access changes on my
+  request after I approved them, and wrote the documentation.
+- Time spent: about 1.5 h (estimate 3.5 h).
 
 ## Accepted API changes
 
