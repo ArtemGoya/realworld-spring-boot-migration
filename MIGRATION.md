@@ -825,6 +825,34 @@ Branch `migrate/09-java25`, started 2026-12-18, closed 2026-12-18, pull request 
   request after I approved them, and wrote the documentation.
 - Time spent: about 1.5 h (estimate 3.5 h).
 
+### Step 10: summary of the migration
+
+Branch `migrate/10-summary`, started 2026-12-18.
+
+**Before the change**
+
+- Goal: close the migration in the documentation: full runtime measurement of the final state compared with step 00,
+  known vulnerabilities compared on the same Trivy database, accepted API changes checked, and the final `README.md`
+  written from the template. Documentation only: no change in `src`, `build.gradle` or the tests. Estimate: about
+  3.5 h (3–4.5 h).
+- Decided before the change:
+  - Coverage in the README: line coverage only, with a note that its rise (91.2 % in step 01 → 92.4 %) comes from
+    JaCoCo leaving out code marked `@Generated` (Lombok in step 05, DGS codegen 8 in step 07), not from new tests.
+    Line coverage is the metric used in common quality gates; instruction coverage stays in this log.
+  - Image size "before": N/A with its reason (the Boot 2.6 plugin calls Docker API 1.24). No image built another way
+    for step 00: the measuring method is fixed since step 00, and an image size depends mostly on its base image and
+    JRE, not on the migration; the boot jar size shows the change of the application. A `Dockerfile` goes to the
+    Modernization backlog.
+  - Known vulnerabilities: the boot jar of `step-00-baseline` built again on JDK 11 and scanned on the same day and
+    with the same Trivy database as the final jar, because the step 00 counts (21 Critical, 69 High) depend on the
+    database of 2026-12-11. Scope: the libraries in the boot jar, not the OS or JRE layers of the image. Findings left
+    in the final jar are listed with their fix version, if any.
+- Expected: `git diff step-01-contract-tests -- src/test/resources/contract/` lists 12 golden files, all in "Accepted
+  API changes" (checked before the step); the final measurement matches the quick check of step 09 (tests 158, jar
+  59.8 MiB, image 741 MB).
+- Risks: links to `MIGRATION.md` sections (the GitHub anchors of headings with `→` and dots); relative image paths of
+  the original README after its move to `docs/`; the README commands (`docker run` needs a writable SQLite path).
+
 ## Accepted API changes
 
 Every changed golden file of the contract tests, with the step, the reason and the date of the approval.
@@ -878,6 +906,9 @@ files change and the change goes to "Accepted API changes".
   found in step 05, revisit after the switch to Spring for GraphQL.
 - Container image in CI: `bootBuildImage`, start the container and a smoke test; later the contract tests against the
   container. Found in step 05.
+- Multi-stage `Dockerfile` instead of (or next to) `bootBuildImage`, the more common way to build images; image size
+  measured before and after on the same base image. Not compared in step 10: the method of measuring is fixed since
+  step 00, and the size of an image depends mostly on its base image and JRE, not on the migration. Found in step 10.
 - Database for the container: the default `jdbc:sqlite:dev.db` cannot be written in the Paketo image (`/workspace`,
   non-root); a writable path or an external database set from outside (`SPRING_DATASOURCE_URL`). Found in step 05.
 - Explicit charset for the JWT secret: `secret.getBytes()` in `DefaultJwtService` uses the default charset (UTF-8
