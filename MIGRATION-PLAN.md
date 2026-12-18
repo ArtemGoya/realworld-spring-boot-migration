@@ -339,15 +339,15 @@ References: [Spring Boot 4.0 Migration Guide](https://github.com/spring-projects
 Boot 4.0 loses OSS support on 2026-12-31, so by the time step 07 is done it will most likely be out of support:
 step 07 is a pass-through on the way to 4.1 or 4.2, done first only because the 4.0 migration guide assumes 3.5 as the start.
 
-Target: **Boot 4.2.0 through 4.1.3**, minor by minor as in step 05. 4.2 has OSS support until 2027-12-31 (4.1 until
-2027-07-31), and DGS 12.2.0 is built on Boot 4.2.0. Risks: 4.2.0 is a `.0` release (2026-11-19), and MyBatis 4.1.0 is
-built on Boot 4.1.0, with no release on 4.2 yet. If 4.2 causes problems, the step stays on 4.1.3. Versions checked
-on 2026-12-17.
+Target: **Boot 4.2.1 through 4.1.3**, minor by minor as in step 05, the last patch of each minor as in step 07. 4.2
+has OSS support until 2027-12-31 (4.1 until 2027-07-31), and DGS 12.2.0 is built on Boot 4.2.0. Risks: 4.2 is a new
+minor (4.2.0 on 2026-11-19, 4.2.1 on 2026-12-17), and MyBatis 4.1.0 is built on Boot 4.1.0, with no release on 4.2
+yet. If 4.2 causes problems, the step stays on 4.1.3. Versions checked on 2026-12-17 (4.2.1 on 2026-12-18).
 
 One commit per cause, in this order: codegen (on Boot 4.0), the contract test tools on Jackson 3 (on Boot 4.0), Boot
 4.1 (still with DGS 11.1), Boot 4.2 together with DGS 12, the `jjwt-jackson` decision, then the image and the docs.
 
-- [ ] Target logged in `MIGRATION.md` (Key decisions): 4.2.0 through 4.1.3, OSS support, DGS and MyBatis compatibility
+- [ ] Target logged in `MIGRATION.md` (Key decisions): 4.2.1 through 4.1.3, OSS support, DGS and MyBatis compatibility
 - [ ] Release notes of every minor up to the target read ("Upgrading from …" sections of 4.1 and 4.2)
 - [ ] Zero deprecation warnings before each minor bump; the 4.2 deprecations (`RestTemplate`/`TestRestTemplate`,
       `spring.mvc.pathmatch.matching-strategy`, `server.forward-headers-strategy`, `server.tomcat.*` redirect
@@ -361,14 +361,18 @@ One commit per cause, in this order: codegen (on Boot 4.0), the contract test to
 - [ ] Boot 4.0.10 → 4.1.3 with `mybatis-spring-boot-starter` and `-test` 4.0.1 → 4.1.0 (Flyway 12.4, Spring Security 7.1);
       DGS stays on 11.1.0: the 4.1.3 BOM gives the same graphql-java (25.1), Spring GraphQL (2.0.7) and Spring
       Framework (7.0.11) as 4.0.10
-- [ ] Boot 4.1.3 → 4.2.0 and DGS 11.1.0 → 12.2.0 (built on Boot 4.2.0) in one commit (Spring Framework 7.1, Spring
-      Security 7.2, Spring GraphQL 2.1, graphql-java 26.1, Flyway 12.11; SQLite is still part of `flyway-core`). DGS 12
+- [ ] Boot 4.1.3 → 4.2.1 and DGS 11.1.0 → 12.2.0 (built on Boot 4.2.0) in one commit (Spring Framework 7.1.1, Spring
+      Security 7.2.1, Spring GraphQL 2.1.1, graphql-java 26.2, Flyway 12.11; SQLite is still part of `flyway-core`). DGS 12
       cannot come earlier: every 12.x requires json-path 3.0.0 (`Jackson3JsonProvider`, used by `Jackson3DgsJsonMapper`),
       and the BOM of Boot 4.0 and 4.1 downgrades it to 2.10.0 (`NoClassDefFoundError` at startup, tried with 12.0.1 on
       Boot 4.0.10); 4.2.0 is the first BOM with 3.0.0. Overriding `json-path.version` earlier was rejected (it would
       also move Spring HATEOAS and MockMvc to an untested json-path). DGS 11 is not kept on 4.2: it is built on
       graphql-java 25, the 4.2 BOM gives 26.1. DGS 12 uses Jackson 3 by default (`Jackson3DgsJsonMapper`); no `graphql-dgs-jackson2`
       and no `dgs.graphql.preferred-json-mapper` (compatibility shims)
+- [ ] Spring Framework 7.1 no longer sets `instance` of `ProblemDetail` to the request path (#35969): 3 golden files
+      (the same as in step 07) lose `"instance"`, accepted on 2026-12-18 (`MIGRATION.md`); no `ErrorResponse.Interceptor`
+- [ ] `GraphQlHttpHandler` constructor deprecated for removal in Spring GraphQL 2.1: `GraphQlConfig` moves to
+      `GraphQlHttpHandler.builder(...)`
 - [ ] Spring GraphQL 2.1 adds `spring.graphql.http.methods`, by default `POST` only: the contract tests do not cover
       `GET /graphql`, so it is checked by hand on Boot 4.0 and 4.2 in the quick runtime check
 - [ ] Decision on `jjwt-jackson` (moved from step 07) logged in `MIGRATION.md`: after codegen and DGS 12 it is probably
@@ -388,6 +392,7 @@ One commit per cause, in this order: codegen (on Boot 4.0), the contract test to
 
 References: [Spring Boot 4.1 Release Notes](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.1-Release-Notes),
 [Spring Boot 4.2 Release Notes](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.2-Release-Notes),
+[Spring Framework 7.1 Release Notes](https://github.com/spring-projects/spring-framework/wiki/Spring-Framework-7.1-Release-Notes),
 [DGS 12.0.0 release](https://github.com/Netflix/dgs-framework/releases/tag/v12.0.0),
 [DGS 12.2.0 release](https://github.com/Netflix/dgs-framework/releases/tag/v12.2.0),
 [DGS codegen 8.9.0 release](https://github.com/Netflix/dgs-codegen/releases/tag/v8.9.0)

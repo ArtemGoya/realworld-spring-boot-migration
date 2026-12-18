@@ -661,13 +661,13 @@ Branch `migrate/07-boot4.0`, started 2026-12-17, closed 2026-12-17, pull request
   golden files; Claude ran the OpenRewrite recipe for the test imports, the checks and the documentation.
 - Time spent: about 4.5 h.
 
-### Step 08: Spring Boot 4.0.10 → 4.2.0 (through 4.1.3)
+### Step 08: Spring Boot 4.0.10 → 4.2.1 (through 4.1.3)
 
 Branch `migrate/08-boot4.x`, started 2026-12-17.
 
 **Before the change**
 
-- Goal: Boot 4.2.0 through 4.1.3, DGS 12 (Jackson 3), DGS codegen 8.9.0, MyBatis starter 4.1.0; the target and the
+- Goal: Boot 4.2.1 through 4.1.3 (4.2.0 in the first plan; 4.2.1 came out on 2026-12-17), DGS 12 (Jackson 3), DGS codegen 8.9.0, MyBatis starter 4.1.0; the target and the
   order of the commits in "Step 08" of `MIGRATION-PLAN.md`. Tests before the step: 158. Estimate: about 4–5 h.
 
 **After the change**
@@ -706,7 +706,10 @@ Branch `migrate/08-boot4.x`, started 2026-12-17.
   the BOM (json-path), the same kind of miss as codegen in step 07; it expected the Boot 4.1/4.2 BOM to give Jackson
   2.22+ for codegen 8.9.0; it claimed that Jackson 3 in DGS changes how `@InputArgument` is mapped (not confirmed,
   removed from the plan); in step 07 it assumed that DGS 11 kept Jackson 2 on the test compile classpath, without
-  checking `testCompileClasspath` (DGS brings it only at runtime, the test tools depended on Flyway 11).
+  checking `testCompileClasspath` (DGS brings it only at runtime, the test tools depended on Flyway 11); the plan
+  read the Boot 4.2 release notes but not those of Spring Framework 7.1, so it missed the `instance` change of
+  `ProblemDetail` and the deprecated `GraphQlHttpHandler` constructor (Spring GraphQL 2.1).
+- API changes: 3 `ProblemDetail` bodies lose `instance` (Spring Framework 7.1), see Accepted API changes.
 
 ## Accepted API changes
 
@@ -722,6 +725,7 @@ Every changed golden file of the contract tests, with the step, the reason and t
 | 05 | `rest/security/articles-with-trailing-slash.json` | `GET /articles/`: status 404 unchanged; Boot error body (`timestamp`, `status`, `error`, `path`) → `ProblemDetail` (`type`, `title`, `status`, `detail`, `instance`) | Spring Framework 6.1 `ResourceHttpRequestHandler` throws `NoResourceFoundException` instead of `sendError(404)`, and `CustomizeExceptionHandler` (a `ResponseEntityExceptionHandler`) answers it with a `ProblemDetail`; applies to every unknown path. Accepted on 2026-12-16: the same mechanism as the malformed body errors in step 04; keeping the old body would mean overriding `handleNoResourceFoundException` |
 | 07 | 3 `ProblemDetail` bodies: `rest/errors/login-with-malformed-body.json`, `rest/errors/register-without-root-object.json`, `rest/security/articles-with-trailing-slash.json` | `"type": "about:blank"` removed; status, `title`, `detail`, `instance` and `Content-Type` unchanged (keys now in alphabetical order, the Jackson 3 default; `STRICT` ignores the order) | Spring Framework 7 no longer sets `type` to `about:blank` by default, and its Jackson mixin (`@JsonInclude(NON_EMPTY)`) leaves the `null` out ([spring-framework#35294](https://github.com/spring-projects/spring-framework/pull/35294); reported as [#36908](https://github.com/spring-projects/spring-framework/issues/36908), closed as expected). Accepted on 2026-12-17: RFC 9457 defines a missing `type` as `about:blank`, so the meaning is unchanged; keeping the field would mean overriding the framework default, as in steps 04 and 05 |
 | 07 | No golden file (the value is a placeholder): the format check `ERROR_TIMESTAMP` in `ContractNormalizer`, used by the default Boot error body of 7 contract tests (404 and 403), and its unit test `ContractNormalizerTest.should_accept_the_timestamp_format_of_the_spring_boot_error_body` | `timestamp`: `2026-12-17T13:28:30.569+00:00` → `2026-12-17T13:28:30.569Z`; the check now expects `Z`, the same format as the API dates (`API_TIMESTAMP`), and the input of the unit test is in the new format | Boot still puts a `java.util.Date` into `DefaultErrorAttributes`; Jackson 3 writes it with `Z` for UTC, Jackson 2 wrote `+00:00` (checked with `new Date(0)` on both). Accepted on 2026-12-17: both are ISO 8601 for the same instant; keeping the old format would need `spring.jackson.use-jackson2-defaults` or an own date format, a workaround for the whole mapper. An assertion of the test code changed, recorded here as the migration rules require |
+| 08 | 3 `ProblemDetail` bodies: `rest/errors/login-with-malformed-body.json`, `rest/errors/register-without-root-object.json`, `rest/security/articles-with-trailing-slash.json` | `"instance": <request path>` removed; status, `title`, `detail` and `Content-Type` unchanged | Spring Framework 7.1 no longer sets `instance` to the request path ([spring-framework#35969](https://github.com/spring-projects/spring-framework/issues/35969), [7.1 Release Notes](https://github.com/spring-projects/spring-framework/wiki/Spring-Framework-7.1-Release-Notes)). Accepted on 2026-12-18: `instance` is optional in RFC 9457 and identifies an occurrence of the problem, which a request path does not; the client knows the path it called. Keeping it would need an `ErrorResponse.Interceptor`, overriding the framework default, as rejected for `type` in step 07 |
 
 ## Debts
 
