@@ -737,6 +737,43 @@ Branch `migrate/08-boot4.x`, started 2026-12-17, closed 2026-12-18, pull request
   plan, diagnosed the failures, ran the checks and wrote the documentation.
 - Time spent: about 4 h.
 
+### Step 09: Java 21 → 25 (on Boot 4.2.1)
+
+Branch `migrate/09-java25`, started 2026-12-18.
+
+**Before the change**
+
+- Goal: build, tests, CI and the container image on Temurin 25; Spring Boot stays on 4.2.1. One commit per cause, as
+  in step 06: Gradle 9 (still on JDK 21), google-java-format (still on JDK 21, reformat in its own commit), toolchain
+  and CI on JDK 25, native access of sqlite-jdbc (if confirmed). Tests before the step: 158. Estimate: about 3.5 h
+  (3–4.5 h).
+- Applies to this project:
+  - Gradle 8.14.9 supports Java 25 neither as a toolchain nor to run on; 9.1.0 is the first that does
+    ([compatibility](https://docs.gradle.org/current/userguide/compatibility.html)) → the latest 9.9.4 in
+    `gradle/wrapper/`, `gradlew`, `gradlew.bat`. Its default JaCoCo 0.8.15 supports Java 25 (0.8.14+ needed,
+    [JaCoCo plugin](https://docs.gradle.org/current/userguide/jacoco_plugin.html)), so no `jacoco.toolVersion`.
+    `--warning-mode all` on 8.14.9 showed nothing in step 08, so no plugin is expected to use an API removed in
+    Gradle 9 ([upgrading to 9.0](https://docs.gradle.org/current/userguide/upgrading_major_version_9.html)).
+  - google-java-format 1.19.2 uses javac internals changed in JDK 25; Spotless gives 1.30.0 as the minimum on JVM 25
+    ([`GoogleJavaFormatStep`](https://github.com/diffplug/spotless/blob/main/lib/src/main/java/com/diffplug/spotless/java/GoogleJavaFormatStep.java)).
+    Spotless runs in the Gradle daemon, so the JDK Gradle runs on decides, not the toolchain → the latest 1.x in
+    `build.gradle` (not 2.0, a new major), bumped on JDK 21; `spotlessApply` result in a separate commit (Key
+    decisions). Spotless 6.25.0 bumped too if it cannot run that version.
+  - Java toolchain 21 → 25 → `build.gradle`; JDK 25 in CI → `.github/workflows/gradle.yml`.
+  - JNI is restricted since JDK 24 ([JEP 472](https://openjdk.org/jeps/472)): `sqlite-jdbc` loads its native library
+    with `System.load`, expected to warn at startup and in the tests. A newer `sqlite-jdbc` does not help → if the
+    warning shows up, `--enable-native-access=ALL-UNNAMED` for the tests and `Enable-Native-Access: ALL-UNNAMED` in the
+    `bootJar` manifest (the container checked separately), only with approval.
+  - `sun.misc.Unsafe` memory-access methods warn since JDK 24 ([JEP 498](https://openjdk.org/jeps/498)) → startup
+    log, test log and compiler output checked (Lombok in javac, Byte Buddy in the tests); a library that warns is
+    bumped if a version without the warning exists.
+  - Annotation processing is off by default since JDK 23: no change expected, Lombok is an explicit
+    `annotationProcessor` and Gradle passes `-processorpath`.
+- Expected: no change in `src/main` other than formatting; contract tests pass without golden file changes; test
+  count 158; coverage as in step 08 (lines 92.4 %, instructions 92 %); no new compiler warnings; the image runs JRE 25.
+- Risks: Gradle 9.9 is new (released 2026-12-10); a gjf bump reformats many files; Spotless 6.25.0 with a newer gjf;
+  the native access flag in the Paketo image (not started with `java -jar`); JaCoCo or the Mockito agent on JDK 25.
+
 ## Accepted API changes
 
 Every changed golden file of the contract tests, with the step, the reason and the date of the approval.
