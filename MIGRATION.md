@@ -667,7 +667,7 @@ Branch `migrate/07-boot4.0`, started 2026-12-17, closed 2026-12-17, pull request
 
 ### Step 08: Spring Boot 4.0.10 → 4.2.1 (through 4.1.3)
 
-Branch `migrate/08-boot4.x`, started 2026-12-17, closed 2026-12-18, pull request #11, tag `step-08-boot4.x`.
+Branch `migrate/08-boot4.x`, started 2026-12-17, closed 2026-12-18, pull request #11, tag `step-08-boot4.2`.
 
 **Before the change**
 
