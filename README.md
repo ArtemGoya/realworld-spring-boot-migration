@@ -57,8 +57,9 @@ it out.
 
 (5) Trivy 0.77.0 with the database of 2026-12-18, libraries in the boot jar (not the OS or JRE layers of the image);
 both jars scanned on the same day with the same database. Gone: the findings of Tomcat 9, Spring Framework 5.3,
-Spring Security 5.6, Jackson 2.13 and graphql-java 17, among others. Left: one High in `sqlite-jdbc`, pinned outside the Spring Boot BOM, so no upgrade
-moved it ([backlog](MIGRATION.md#modernization-backlog)).
+Spring Security 5.6, Jackson 2.13 and graphql-java 17, among others. Left: one High in `sqlite-jdbc` 3.36.0.3, whose version declared in
+`build.gradle` overrides the one of the Spring Boot BOM, so no upgrade moved it
+([backlog](MIGRATION.md#modernization-backlog)).
 
 ## Migration path
 

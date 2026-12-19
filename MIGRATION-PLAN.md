@@ -475,10 +475,13 @@ change is the point and is accepted in `MIGRATION.md`). The full runtime measure
 Not modernization in the strict sense: these items close what the migration left behind and recorded. Kept apart from
 M2–M8 in `MIGRATION.md` and in the README.
 
-- [ ] `sqlite-jdbc` 3.36.0.3 → at least 3.41.2.2, fixing CVE-2023-32697
-      ([GHSA-6phf-6h5g-97j2](https://github.com/advisories/GHSA-6phf-6h5g-97j2)), the only High of Trivy in the
-      final jar. Checked: Flyway on SQLite, native access (JEP 472) still granted, Trivy `rootfs` on the boot jar
-      0 Critical / 0 High
+- [ ] `sqlite-jdbc` managed by the Boot BOM (3.53.4.0 in Boot 4.2.1) instead of the version 3.36.0.3 declared in
+      `build.gradle`, which overrides it: a version declared on a dependency wins over the dependency management
+      ([plugin docs](https://docs.spring.io/dependency-management-plugin/docs/current/reference/html/#dependency-management-configuration-bom-import-override-dependency-management)).
+      Fixes CVE-2023-32697 ([GHSA-6phf-6h5g-97j2](https://github.com/advisories/GHSA-6phf-6h5g-97j2)), the only
+      High of Trivy in the final jar. Release notes from 3.36 to 3.53 read, dates above all (`DateTimeHandler`).
+      Checked: `dependencyInsight` shows the BOM version, Flyway on SQLite, native access (JEP 472) still granted,
+      Trivy `rootfs` on the boot jar 0 Critical / 0 High
 - [ ] Jackson 2 off the runtime classpath: `jjwt-jackson` replaced with an own Jackson 3 `Serializer`/`Deserializer`
       for jjwt, or with `jjwt-gson`. The choice and its reason go to `MIGRATION.md`. Tokens checked to keep their
       format; `dependencyInsight --dependency jackson-databind` shows no `com.fasterxml.jackson.core`. The entry in
