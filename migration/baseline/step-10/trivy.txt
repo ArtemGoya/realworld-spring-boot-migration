@@ -1,0 +1,2 @@
+Severity	CVE	Library	Installed	Fixed in
+HIGH	CVE-2023-32697	org.xerial:sqlite-jdbc	3.36.0.3	3.41.2.2

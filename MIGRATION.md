@@ -114,7 +114,8 @@ One line per decision with its reason; extended during the steps.
   grants it explicitly, as the JEP intends, wherever the JVM starts: `--enable-native-access=ALL-UNNAMED` for the
   tests, `Enable-Native-Access: ALL-UNNAMED` in the `bootJar` manifest for `java -jar`, and the same flag through
   `JAVA_TOOL_OPTIONS` (Paketo `BPE_` variables) for the image, whose launcher does not use `java -jar`. Approved on
-  2026-12-18; not a debt, because no library version removes the need (step 09).
+  2026-12-18; not a debt, because no library version removes the need (step 09). `bootRun`, which starts the classes
+  and not the jar, got the same flag in step 10.
 - **Runtime measured in proportion:** a quick check at every step, a full measurement only in steps 00, 10 and 11; no
   load test.
 
@@ -825,6 +826,80 @@ Branch `migrate/09-java25`, started 2026-12-18, closed 2026-12-18, pull request 
   request after I approved them, and wrote the documentation.
 - Time spent: about 1.5 h (estimate 3.5 h).
 
+### Step 10: summary of the migration
+
+Branch `migrate/10-summary`, started 2026-12-18, closed 2026-12-19, pull request #14, tag `step-10-migration-summary`.
+
+**Before the change**
+
+- Goal: close the migration in the documentation: full runtime measurement of the final state compared with step 00,
+  known vulnerabilities compared on the same Trivy database, accepted API changes checked, and the final `README.md`
+  written from the template. Documentation only: no change in `src`, `build.gradle` or the tests. Estimate: about
+  3.5 h (3–4.5 h).
+- Decided before the change:
+  - Coverage in the README: line coverage only, with a note that its rise (91.2 % in step 01 → 92.4 %) comes from
+    JaCoCo leaving out code marked `@Generated` (Lombok in step 05, DGS codegen 8 in step 07), not from new tests.
+    Line coverage is the metric used in common quality gates; instruction coverage stays in this log.
+  - Image size "before": N/A with its reason (the Boot 2.6 plugin calls Docker API 1.24). No image built another way
+    for step 00: the measuring method is fixed since step 00, and an image size depends mostly on its base image and
+    JRE, not on the migration; the boot jar size shows the change of the application. A `Dockerfile` goes to the
+    Modernization backlog.
+  - Known vulnerabilities: the boot jar of `step-00-baseline` built again on JDK 11 and scanned on the same day and
+    with the same Trivy database as the final jar, because the step 00 counts (21 Critical, 69 High) depend on the
+    database of 2026-12-11. Scope: the libraries in the boot jar, not the OS or JRE layers of the image. Findings left
+    in the final jar are listed with their fix version, if any.
+- Expected: `git diff step-01-contract-tests -- src/test/resources/contract/` lists 12 golden files, all in "Accepted
+  API changes" (checked before the step); the final measurement matches the quick check of step 09 (tests 158, jar
+  59.8 MiB, image 741 MB).
+- Risks: links to `MIGRATION.md` sections (the GitHub anchors of headings with `→` and dots); relative image paths of
+  the original README after its move to `docs/`; the README commands (`docker run` needs a writable SQLite path).
+
+**After the change**
+
+- Full runtime measurement (`migration/baseline/step-10/`, Temurin 25.0.5.1, commit `04a2787`), compared with step 00:
+  - Tests: 68 → 158 / 0 skipped; `./gradlew clean test` 21.5 → 41.3 s (the 83 contract tests start the application
+    per test class, Key decisions).
+  - Startup ("Started … in"): 4.35 → 3.35 s. Live heap after startup 21.1 → 29.4 MiB, working set 185 → 256 MiB:
+    higher, not investigated (indicative, default JVM settings). G1 picks 4 MB regions instead of 2 MB on JDK 25
+    (`vm-flags.txt`), and `GC.heap_info` of JDK 25 no longer prints the Metaspace, so that part is not comparable with
+    the same method.
+  - Boot jar 68.9 → 59.8 MiB; image N/A → 707 MiB (the 741 MB of step 09: `docker image ls` counts decimal MB). The
+    image date `1980-01-01` comes from the reproducible builds of the buildpacks.
+  - Startup log: Flyway 12.11.0 applies V1; the only warning is the generated security password (backlog).
+- Known vulnerabilities (Trivy 0.77.0, database of 2026-12-18, jar only): 21 Critical / 69 High → 0 / 1. The step 00
+  jar was built again from `step-00-baseline` on Temurin 11 (same size as in step 00) and scanned with the same
+  database (`--skip-db-update --skip-java-db-update`): the same 90 findings as with the database of 2026-12-11
+  (`trivy-step-00-rescan.txt`). Gone: Tomcat 9 (29), Spring Framework 5.3, Jackson 2.13, Spring Security 5.6,
+  graphql-java 17, snakeyaml, protobuf and others. Left: CVE-2023-32697 (High) in `sqlite-jdbc` 3.36.0.3, pinned in
+  `build.gradle` outside the Boot BOM, so no step moved it; in the Modernization backlog.
+- API changes: none in this step. `git diff step-01-contract-tests -- src/test/resources/contract/` lists 12 of 85
+  golden files, all in "Accepted API changes" (11 error responses and `GET /articles/` with a trailing slash).
+- Problems:
+  - **The list of the step 00 rescan lost its columns**: the Trivy template with tabs was pasted into a terminal,
+    which turned the tabs into spaces, so the sort by library did not work (the counts were right). Fix: the list
+    generated again from the same JSON, with the template in a file.
+  - **`./gradlew bootRun` warns about native access** (`java.lang.System::load has been called by
+    org.sqlite.SQLiteJDBCLoader`), found while running the README commands: step 09 granted native access to the
+    tests, `java -jar` and the image, but `bootRun` starts the classes, not the jar, so the manifest attribute does not
+    apply ([JEP 472](https://openjdk.org/jeps/472)). Fix: `--enable-native-access=ALL-UNNAMED` in the `jvmArgs` of
+    `bootRun`, in its own commit. An exception to "documentation only", approved on 2026-12-19: it completes the
+    decision of step 09 (Key decisions) and the README promises a clean start.
+- `README.md` rewritten from the template: before/after stack table from the resolved versions, results with notes
+  on what is not comparable (coverage, test time, image), migration path, four problems, the work with AI. The original
+  README moved to `docs/UPSTREAM_README.md` (image paths `../`). Coverage: line coverage only (91.2 % → 92.4 %), the
+  rise explained by the `@Generated` exclusions. A `Dockerfile` and the `sqlite-jdbc` bump went to the backlog.
+- Debts: none new; `jjwt-jackson` (step 08) stays, noted in the README.
+- Where Claude was wrong: in the planning it described the security problem of step 03 as 422 responses turned into
+  401/403 (it was 403 responses losing their JSON body; corrected from this log while writing the README); the first
+  README draft said that no successful response changed (`GET /articles/` went 200 → 404; corrected before the
+  review); it gave a command with a tab-separated template to paste into a terminal instead of a template file; in
+  step 09 it planned and checked native access for the tests, `java -jar` and the image, but not for `bootRun`.
+- Division of work: I ran the image build, the measurement and the rescan, decided on the content of the README and
+  made the `bootRun` fix.
+  Claude prepared the worktree of `step-00-baseline` and built its jar, checked the results, and wrote the plan, the
+  README draft and this entry on my request.
+- Time spent: 4 h.
+
 ## Accepted API changes
 
 Every changed golden file of the contract tests, with the step, the reason and the date of the approval.
@@ -878,8 +953,14 @@ files change and the change goes to "Accepted API changes".
   found in step 05, revisit after the switch to Spring for GraphQL.
 - Container image in CI: `bootBuildImage`, start the container and a smoke test; later the contract tests against the
   container. Found in step 05.
+- Multi-stage `Dockerfile` instead of (or next to) `bootBuildImage`, the more common way to build images; image size
+  measured before and after on the same base image. Not compared in step 10: the method of measuring is fixed since
+  step 00, and the size of an image depends mostly on its base image and JRE, not on the migration. Found in step 10.
 - Database for the container: the default `jdbc:sqlite:dev.db` cannot be written in the Paketo image (`/workspace`,
   non-root); a writable path or an external database set from outside (`SPRING_DATASOURCE_URL`). Found in step 05.
+- Bump `sqlite-jdbc` 3.36.0.3 (pinned in `build.gradle` since step 00, not managed by the Boot BOM, so no step
+  moved it): the only Critical/High finding of Trivy in the final jar, CVE-2023-32697 (High), fixed in 3.41.2.2.
+  Flyway with SQLite and the contract tests checked after the bump. Found in step 10.
 - Explicit charset for the JWT secret: `secret.getBytes()` in `DefaultJwtService` uses the default charset (UTF-8
   since JDK 18, before that Cp1252 on Windows); harmless while the secret is ASCII. Found in step 06.
 - Remove `spring-boot-starter-hateoas`: nothing in `src` uses Spring HATEOAS. Found in step 07. Since step 08 it also
