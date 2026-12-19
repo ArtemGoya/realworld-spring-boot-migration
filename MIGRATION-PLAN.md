@@ -23,7 +23,7 @@ There is no long-lived migration branch.
 | 07 | Boot 3.5 → 4.0 | done | `migrate/07-boot4.0` | `step-07-boot4.0` |
 | 08 | Boot 4.0 → 4.2.1 (through 4.1.3) | done | `migrate/08-boot4.x` | `step-08-boot4.2` |
 | 09 | Java 21 → 25 (on Boot 4.2.1) | done | `migrate/09-java25` | `step-09-java25` |
-| 10 | Summary of the migration (final README, documentation only) | done | `migrate/10-summary` | `step-10-summary` |
+| 10 | Summary of the migration (final README, documentation only) | done | `migrate/10-summary` | `step-10-migration-summary` |
 | M | Modernization (separate branches after 10) | todo | `modernize/<topic>` | `modernization` |
 | 11 | Summary of the modernization (README update, documentation only) | todo | `modernize/summary` | `step-11-modernization-summary` |
 
@@ -458,7 +458,7 @@ the repository. Details and results: "Step 10" in `MIGRATION.md`.
       (`SPRING_DATASOURCE_URL`) and the image name used by `migration/measure.sh`
 - [x] Original README moved to `docs/UPSTREAM_README.md` (in its own commit) and linked in the Credits section; its
       relative image paths fixed (`../`), the "(this project)" notes left out
-- [ ] Every link of the README (pull requests, tags, `MIGRATION.md` anchors, images) checked after the push
+- [x] Every link of the README (pull requests, tags, `MIGRATION.md` anchors, images) checked after the push
 
 ## Step M: Modernization (separate branches after step 10)
 

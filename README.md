@@ -77,7 +77,7 @@ were never upgraded in the same step.
 | 07 | Spring Boot 3.5 → 4.0 (modular starters, Jackson 3) | [#10](https://github.com/ArtemGoya/realworld-spring-boot-migration/pull/10) | [step-07-boot4.0](https://github.com/ArtemGoya/realworld-spring-boot-migration/releases/tag/step-07-boot4.0) |
 | 08 | Spring Boot 4.0 → 4.2 through 4.1 (DGS 12) | [#11](https://github.com/ArtemGoya/realworld-spring-boot-migration/pull/11) | [step-08-boot4.2](https://github.com/ArtemGoya/realworld-spring-boot-migration/releases/tag/step-08-boot4.2) |
 | 09 | Java 21 → 25 (Gradle 9) | [#13](https://github.com/ArtemGoya/realworld-spring-boot-migration/pull/13) | [step-09-java25](https://github.com/ArtemGoya/realworld-spring-boot-migration/releases/tag/step-09-java25) |
-| 10 | Summary of the migration (documentation only) | <#PR> | step-10-summary |
+| 10 | Summary of the migration (documentation only) | [#14](https://github.com/ArtemGoya/realworld-spring-boot-migration/pull/14) | [step-10-migration-summary](https://github.com/ArtemGoya/realworld-spring-boot-migration/releases/tag/step-10-migration-summary) |
 
 Plan: [MIGRATION-PLAN.md](MIGRATION-PLAN.md) · Full log with every problem, decision and debt:
 [MIGRATION.md](MIGRATION.md)

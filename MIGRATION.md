@@ -828,7 +828,7 @@ Branch `migrate/09-java25`, started 2026-12-18, closed 2026-12-18, pull request 
 
 ### Step 10: summary of the migration
 
-Branch `migrate/10-summary`, started 2026-12-18, closed <2026-12-18>, pull request #14, tag `step-10-summary`.
+Branch `migrate/10-summary`, started 2026-12-18, closed 2026-12-19, pull request #14, tag `step-10-migration-summary`.
 
 **Before the change**
 
