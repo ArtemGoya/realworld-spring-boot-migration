@@ -118,6 +118,10 @@ One line per decision with its reason; extended during the steps.
   and not the jar, got the same flag in step 10.
 - **Runtime measured in proportion:** a quick check at every step, a full measurement only in steps 00, 10 and 11; no
   load test.
+- **Virtual threads not enabled** (`spring.threads.virtual.enabled`): without a load test there is no effect to show,
+  and SQLite allows one writer at a time, so the database, not the request threads, limits throughput. Pinning on
+  `synchronized` is no longer a risk since JDK 24 ([JEP 491](https://openjdk.org/jeps/491)), but not a reason to switch
+  either. Worth revisiting with an external database and a load test (step M).
 
 ## Steps
 

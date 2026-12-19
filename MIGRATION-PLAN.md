@@ -463,16 +463,96 @@ the repository. Details and results: "Step 10" in `MIGRATION.md`.
 ## Step M: Modernization (separate branches after step 10)
 
 Starts only when step 10 is done. Source: the "Modernization backlog" in `MIGRATION.md`, collected during the
-migration steps. Each item is its own commit (or its own branch if large), and the contract tests must pass without golden file changes.
+migration steps.
 
-- [ ] Modern Java in the codebase: records for DTOs/params, pattern matching, switch expressions, text blocks
-- [ ] Replace joda-time with `java.time` (affects `JacksonCustomizations` and MyBatis type handlers)
-- [ ] Replace Netflix DGS with Spring for GraphQL
-- [ ] Virtual threads (`spring.threads.virtual.enabled=true`); no performance claim without a load test, which is
-      out of scope
-- [ ] JVM options: `-XX:+UseCompactObjectHeaders` and AOT cache; startup time and memory measured before and after
-      with the method from `MIGRATION.md`
-- [ ] Remaining items from the backlog
+One pull request per topic, one commit per change (`[M] ...`). For every item: `./gradlew clean test spotlessCheck`
+on JDK 25, the quick runtime check, and the contract tests pass without golden file changes (except M6, where the
+change is the point and is accepted in `MIGRATION.md`). The full runtime measurement is done once, in step 11. The tag
+`modernization` goes on `main` after the last merged pull request of the step.
+
+### M1: closing the debts of the migration (`modernize/close-debts`)
+
+Not modernization in the strict sense: these items close what the migration left behind and recorded. Kept apart from
+M2–M8 in `MIGRATION.md` and in the README.
+
+- [ ] `sqlite-jdbc` 3.36.0.3 → at least 3.41.2.2, fixing CVE-2023-32697
+      ([GHSA-6phf-6h5g-97j2](https://github.com/advisories/GHSA-6phf-6h5g-97j2)), the only High of Trivy in the
+      final jar. Checked: Flyway on SQLite, native access (JEP 472) still granted, Trivy `rootfs` on the boot jar
+      0 Critical / 0 High
+- [ ] Jackson 2 off the runtime classpath: `jjwt-jackson` replaced with an own Jackson 3 `Serializer`/`Deserializer`
+      for jjwt, or with `jjwt-gson`. The choice and its reason go to `MIGRATION.md`. Tokens checked to keep their
+      format; `dependencyInsight --dependency jackson-databind` shows no `com.fasterxml.jackson.core`. The entry in
+      Debts is closed
+- [ ] Explicit charset for the JWT secret in `DefaultJwtService` (`secret.getBytes()` uses the default charset)
+- [ ] `spring-boot-starter-hateoas` removed: nothing in `src` uses it, and it brings `spring-plugin-core` 4.2.0-RC1
+- [ ] The generated default user removed: "Using generated security password" no longer in the startup log, the
+      security rules unchanged (contract tests of `rest/security`)
+
+### M2: Joda-Time → `java.time` (`modernize/java-time`)
+
+Joda-Time's own site asks its users to move to `java.time`, and Jackson 3 supports `java.time` without an extra
+module.
+
+- [ ] Checked first whether an OpenRewrite recipe in `rewrite-migrate-java` covers Joda-Time and how much of it; if
+      used, one recipe per commit through `migration/rewrite.gradle`, the result reviewed
+- [ ] Domain, DTOs and datafetchers (`Article`, `Comment`, `ArticleData`, `CommentData`, `ArticleDatafetcher`,
+      `CommentDatafetcher`, `CommentReadService`, the query services) and the tests that build dates
+- [ ] JSON format of dates unchanged: always 3 fraction digits and `Z` (Joda's `ISODateTimeFormat.dateTime()` in UTC).
+      `Instant.toString()` and the default Jackson format drop trailing zeros (`.500Z` → `.5Z`), so a fixed formatter
+      is needed. The contract tests run several times, because the difference shows only for some milliseconds
+- [ ] MyBatis: `DateTimeHandler` replaced by a `java.time` handler, or by the built-in JSR-310 handlers if they store
+      and read the same value on SQLite in UTC (checked)
+- [ ] The GraphQL cursor (`DateTimeCursor`) keeps its format
+- [ ] No `org.joda` in `src` and in the runtime classpath; `joda-time` removed from `build.gradle`
+
+### M3: records for request params (`modernize/records`)
+
+- [ ] The `*Param` classes (`NewArticleParam`, `UpdateArticleParam`, `RegisterParam`, `UpdateUserParam`, …) as records:
+      `@JsonRootName`, Bean Validation and the custom constraints (`DuplicatedArticleConstraint`, …) on the record
+      components. OpenRewrite `LombokValueToRecord` checked first (it may not handle `@Getter` with `@Builder`)
+- [ ] Tests that use the Lombok builders of these classes rewritten
+- [ ] Validation errors (422) unchanged in the contract tests
+- [ ] Read DTOs (`ArticleData` and the others) stay classes: MyBatis maps them through setters and nested result maps,
+      and records would mean rewriting the XML mappings with no change a reader would see
+
+### M4: modern Java syntax (`modernize/modern-java`)
+
+- [ ] OpenRewrite recipes of `rewrite-migrate-java` checked first; if used, one recipe per commit, the result reviewed
+- [ ] Pattern matching for `instanceof`, switch expressions and text blocks where they make the code clearer; no
+      rewrite for its own sake
+- [ ] `Map.of`/`List.of` instead of double-brace initialization (e.g. the anonymous `HashMap` in
+      `CommentDatafetcher`)
+- [ ] `Collectors.toList()` → `Stream.toList()` only where no caller changes the list (`Stream.toList()` returns an
+      unmodifiable list)
+
+### Optional
+
+- [ ] **M5: JVM options:** AOT cache ([JEP 483](https://openjdk.org/jeps/483), [514](https://openjdk.org/jeps/514),
+      [515](https://openjdk.org/jeps/515)) and compact object headers ([JEP 519](https://openjdk.org/jeps/519)) for the
+      image. Startup and memory measured before and after with the method from `MIGRATION.md`. JVM options cannot go
+      into the jar manifest, so the effect applies to the image and the documented command, not to a plain `java -jar`
+- [ ] **M6: one API bug fix through the contract procedure**, e.g. the `ClassCastException` of GraphQL
+      `Comment.article`: the golden file changes and the change is recorded in "Accepted API changes"
+- [ ] **M7: container image in CI:** a separate job that builds the image with `bootBuildImage`, starts it with a
+      writable `SPRING_DATASOURCE_URL` and runs a smoke test. Preferably a [Testcontainers](https://java.testcontainers.org/)
+      `GenericContainer` test in its own task (e.g. `imageTest`), not in `test`, so `./gradlew clean test` still
+      needs no Docker. The contract tests against the container are not part of it
+- [ ] **M8: larger items:** Netflix DGS → Spring for GraphQL (the GraphQL adapter rewritten, about 9 golden files of
+      GraphQL errors change, and the GraphQL layer has no tests other than the contract tests); contract tests
+      independent of the test order
+
+### Decided not to do
+
+- **Virtual threads:** no measurable effect without a load test (the project has none, see Key decisions in
+  `MIGRATION.md`), and SQLite allows one writer at a time. JDK 24 removed pinning on `synchronized`
+  ([JEP 491](https://openjdk.org/jeps/491)), so it is no longer a risk, but not a reason either. Recorded in Key
+  decisions in `MIGRATION.md`.
+
+The backlog items not listed here stay in the backlog and are marked as not done in step 11.
+
+References: [Joda-Time](https://www.joda.org/joda-time/), [JEP 483](https://openjdk.org/jeps/483),
+[JEP 491](https://openjdk.org/jeps/491), [JEP 519](https://openjdk.org/jeps/519),
+[Testcontainers for Java](https://java.testcontainers.org/)
 
 ## Step 11: summary of the modernization
 
