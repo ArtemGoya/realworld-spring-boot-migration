@@ -24,7 +24,7 @@ There is no long-lived migration branch.
 | 08 | Boot 4.0 → 4.2.1 (through 4.1.3) | done | `migrate/08-boot4.x` | `step-08-boot4.2` |
 | 09 | Java 21 → 25 (on Boot 4.2.1) | done | `migrate/09-java25` | `step-09-java25` |
 | 10 | Summary of the migration (final README, documentation only) | done | `migrate/10-summary` | `step-10-migration-summary` |
-| M | Modernization (separate branches after 10) | todo | `modernize/<topic>` | `modernization` |
+| M | Modernization (separate branches after 10) | in progress | `modernize/<topic>` | `modernization` |
 | 11 | Summary of the modernization (README update, documentation only) | todo | `modernize/summary` | `step-11-modernization-summary` |
 
 Status values: `todo`, `in progress`, `done`.
@@ -475,17 +475,20 @@ change is the point and is accepted in `MIGRATION.md`). The full runtime measure
 Not modernization in the strict sense: these items close what the migration left behind and recorded. Kept apart from
 M2–M8 in `MIGRATION.md` and in the README.
 
-- [ ] `sqlite-jdbc` 3.36.0.3 → at least 3.41.2.2, fixing CVE-2023-32697
-      ([GHSA-6phf-6h5g-97j2](https://github.com/advisories/GHSA-6phf-6h5g-97j2)), the only High of Trivy in the
-      final jar. Checked: Flyway on SQLite, native access (JEP 472) still granted, Trivy `rootfs` on the boot jar
-      0 Critical / 0 High
-- [ ] Jackson 2 off the runtime classpath: `jjwt-jackson` replaced with an own Jackson 3 `Serializer`/`Deserializer`
+- [x] `sqlite-jdbc` managed by the Boot BOM (3.53.4.0 in Boot 4.2.1) instead of the version 3.36.0.3 declared in
+      `build.gradle`, which overrides it: a version declared on a dependency wins over the dependency management
+      ([plugin docs](https://docs.spring.io/dependency-management-plugin/docs/current/reference/html/#dependency-management-configuration-bom-import-override-dependency-management)).
+      Fixes CVE-2023-32697 ([GHSA-6phf-6h5g-97j2](https://github.com/advisories/GHSA-6phf-6h5g-97j2)), the only
+      High of Trivy in the final jar. Release notes from 3.36 to 3.53 read, dates above all (`DateTimeHandler`).
+      Checked: `dependencyInsight` shows the BOM version, Flyway on SQLite, native access (JEP 472) still granted,
+      Trivy `rootfs` on the boot jar 0 Critical / 0 High
+- [x] Jackson 2 off the runtime classpath: `jjwt-jackson` replaced with an own Jackson 3 `Serializer`/`Deserializer`
       for jjwt, or with `jjwt-gson`. The choice and its reason go to `MIGRATION.md`. Tokens checked to keep their
       format; `dependencyInsight --dependency jackson-databind` shows no `com.fasterxml.jackson.core`. The entry in
       Debts is closed
-- [ ] Explicit charset for the JWT secret in `DefaultJwtService` (`secret.getBytes()` uses the default charset)
-- [ ] `spring-boot-starter-hateoas` removed: nothing in `src` uses it, and it brings `spring-plugin-core` 4.2.0-RC1
-- [ ] The generated default user removed: "Using generated security password" no longer in the startup log, the
+- [x] Explicit charset for the JWT secret in `DefaultJwtService` (`secret.getBytes()` uses the default charset)
+- [x] `spring-boot-starter-hateoas` removed: nothing in `src` uses it, and it brings `spring-plugin-core` 4.2.0-RC1
+- [x] The generated default user removed: "Using generated security password" no longer in the startup log, the
       security rules unchanged (contract tests of `rest/security`)
 
 ### M2: Joda-Time → `java.time` (`modernize/java-time`)

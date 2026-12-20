@@ -26,8 +26,9 @@ API contract detected by contract tests, logged and approved.
 | jjwt | 0.11.2 | 0.13.0 |
 | Gradle | 7.4 | 9.9.4 |
 
-(1) Jackson 2 stays on the runtime classpath only for `jjwt-jackson`: jjwt has no Jackson 3 module yet. Recorded as
-debt in [MIGRATION.md](MIGRATION.md#debts).
+(1) At the end of the migration Jackson 2 stayed on the runtime classpath only for `jjwt-jackson`, because jjwt has
+no Jackson 3 module. Removed after the migration by switching to `jjwt-gson`
+([MIGRATION.md](MIGRATION.md#m1-closing-the-debts-of-the-migration)).
 
 ## Results
 
@@ -57,8 +58,10 @@ it out.
 
 (5) Trivy 0.77.0 with the database of 2026-12-18, libraries in the boot jar (not the OS or JRE layers of the image);
 both jars scanned on the same day with the same database. Gone: the findings of Tomcat 9, Spring Framework 5.3,
-Spring Security 5.6, Jackson 2.13 and graphql-java 17, among others. Left: one High in `sqlite-jdbc`, pinned outside the Spring Boot BOM, so no upgrade
-moved it ([backlog](MIGRATION.md#modernization-backlog)).
+Spring Security 5.6, Jackson 2.13 and graphql-java 17, among others. Left after the migration: one High in `sqlite-jdbc` 3.36.0.3,
+whose version declared in `build.gradle` overrode the one of the Spring Boot BOM, so no upgrade moved it. Fixed after
+the migration by letting the BOM manage it: 0 / 0 in the scan of that change
+([MIGRATION.md](MIGRATION.md#m1-closing-the-debts-of-the-migration)).
 
 ## Migration path
 

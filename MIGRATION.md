@@ -904,6 +904,85 @@ Branch `migrate/10-summary`, started 2026-12-18, closed 2026-12-19, pull request
   README draft and this entry on my request.
 - Time spent: 4 h.
 
+### Step M: modernization
+
+Scope and order: Step M in [MIGRATION-PLAN.md](MIGRATION-PLAN.md). One pull request per topic, the contract tests
+pass without golden file changes.
+
+#### M1: closing the debts of the migration
+
+Branch `modernize/close-debts`, started 2026-12-19, closed 2026-12-20, pull request #16.
+
+**Before the change**
+
+- Goal: close what the migration left behind and recorded: the last High finding of Trivy (`sqlite-jdbc`), Jackson 2
+  on the runtime classpath (Debts), the unused HATEOAS starter, the generated default user and the implicit charset
+  of the JWT secret. Tests before: 158.
+- Expected: no API change, no new warnings, tokens unchanged.
+
+**After the change**
+
+- Problems:
+  - **`sqlite-jdbc` 3.36.0.3 outlived every Spring Boot upgrade.** Step 10 recorded it as pinned outside the Boot BOM,
+    but the Boot 4.2.1 BOM manages it (3.53.4.0): the version declared on the dependency in `build.gradle` wins over
+    the dependency management (`dependencyInsight`: "selected by rule";
+    [plugin docs](https://docs.spring.io/dependency-management-plugin/docs/current/reference/html/#dependency-management-configuration-bom-import-override-dependency-management)).
+    The step 10 entry is left as written then. Fix: the version removed, so the BOM decides. Checked: 3.53.4.0
+    resolved; Flyway reports SQLite 3.53; no native access warnings in the tests or at `java -jar`; on a fresh
+    database the dates written and read back through REST and GraphQL (and the GraphQL cursor) keep their value and
+    format; Trivy 0.77.0 (database of 2026-12-19) on the boot jar: 0 Critical / 0 High.
+  - **The first exclusion of the default user did nothing.** `spring.autoconfigure.exclude` named the Boot 2/3 class
+    `org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration`; Boot 4 moved it to
+    the `spring-boot-security` module (`org.springframework.boot.security.autoconfigure`). Boot fails only for an
+    excluded class that is on the classpath but is not an auto-configuration, and ignores a name it cannot find, so
+    the build stayed green and only the startup log still showed the password. Fix: the Boot 4 class name.
+- Changes without problems:
+  - `spring-boot-starter-hateoas` removed: nothing in `src` used it. Gone from the runtime classpath:
+    `spring-boot-hateoas`, `spring-hateoas` and `spring-plugin-core` 4.2.0-RC1.
+  - Generated default user ("Using generated security password", WARN since Boot 2.7): Boot creates it when the
+    application defines no `UserDetailsService`, `AuthenticationProvider` or `AuthenticationManager`
+    ([Spring Boot, Spring Security](https://docs.spring.io/spring-boot/reference/web/spring-security.html)).
+    `JwtTokenFilter` puts the user into the `SecurityContext` itself, without any of them, so Boot saw no
+    authentication mechanism. No filter accepted the user (no `formLogin`, no `httpBasic`). Excluded instead of
+    declaring an own `UserDetailsService` that knows nobody, which together with the `PasswordEncoder` bean would also
+    register an unused `DaoAuthenticationProvider`. Excluded with the property, not with
+    `@SpringBootApplication(exclude = ...)`: the annotation does not apply to the `@WebMvcTest` slices (8 test classes
+    still generated the password). The cost is no compile-time check of the class name (see the problem above).
+  - Explicit UTF-8 for the JWT secret (`DefaultJwtService`): the default charset is UTF-8 since JDK 18
+    ([JEP 400](https://openjdk.org/jeps/400)) and the secret is ASCII, so the key and the tokens are unchanged.
+  - Jackson 2 off the classpath: `jjwt-jackson` replaced with `jjwt-gson` (Gson 2.14.0 from the Boot BOM), found by
+    jjwt through `ServiceLoader`, no code change ([jjwt, JSON support](https://github.com/jwtk/jjwt#json-support)).
+    jjwt 0.13.0 is still the latest and has no Jackson 3 module. Chosen over an own Jackson 3
+    `Serializer`/`Deserializer`, which would keep one JSON library but put own code into token parsing: it would have
+    to repeat what `jjwt-jackson` sets (`STRICT_DUPLICATE_DETECTION`, which rejects duplicated claims), and could not
+    use the Spring `JsonMapper`, because the global `UNWRAP_ROOT_VALUE` (Key decisions, step 05) would try to unwrap
+    the token JSON. Gson does not change the HTTP converters: the `spring-boot-gson` module is not on the classpath,
+    so the contract tests (dates, error bodies) are unchanged. Checked: no `jackson-databind` or `jackson-core` 2.x on
+    the runtime or test classpath (`jackson-annotations` stays, Jackson 3 uses it); token header `{"alg":"HS512"}`,
+    payload `{"sub": …, "exp": <seconds>}` as before; login, `GET /user` and GraphQL `me` with the token work, a
+    broken token gives 401. The entry in Debts is closed.
+- API changes: none (`git diff main -- src/test/resources/contract/` empty).
+- Quick runtime check (Temurin 25.0.5.1):
+  - Tests: 158 / 0 skipped (unchanged).
+  - Coverage: lines 92.4 % (1112 of 1203, computed from Missed/Lines in the Total row), instructions 92 % (4395 of
+    4764, one more instruction from the charset argument).
+  - Jar: 59.8 → 59.4 MiB: `sqlite-jdbc` 3.53.4.0 is 2.2 MiB larger than 3.36.0.3 (native libraries); Jackson 2
+    (`jackson-databind`, `jackson-core`) took away about 2.2 MiB, the HATEOAS jars about 0.7 MiB; Gson adds 0.3 MiB.
+  - Image: 741 MB (unchanged); the container starts with `SPRING_DATASOURCE_URL`, Flyway reports SQLite 3.53, no
+    native access warnings, `/tags` answers 200.
+  - Startup log: no WARN; the generated password is gone, also from the test logs.
+  - Trivy 0.77.0 (database of 2026-12-19) on the boot jar: 0 Critical / 0 High (step 10: 0 / 1). The final numbers
+    for the README come from the full measurement in step 11.
+- Debts: none new; the `jjwt-jackson` entry removed.
+- Where Claude was wrong: in step 10 it recorded `sqlite-jdbc` as not managed by the Boot BOM without checking
+  `dependencyInsight`; while planning step M it reported `Comment.updatedAt` as a bug before reading the mapper,
+  where the value is consistently `createdAt` (comments cannot be edited).
+- Division of work: I made all code and build changes and chose the options (exclusion instead of a bean, the
+  property instead of the annotation, `jjwt-gson`). Claude found the cause of the old `sqlite-jdbc` version and of
+  the ineffective exclusion, reviewed every change, ran the checks (tests, startup, dates, image, Trivy) and wrote
+  the documentation on my request.
+- Time spent: about 3 h.
+
 ## Accepted API changes
 
 Every changed golden file of the contract tests, with the step, the reason and the date of the approval.
@@ -926,7 +1005,7 @@ Approved workarounds that still have to be removed.
 
 | Step | Workaround | Why | Removed in |
 | --- | --- | --- | --- |
-| 08 | `jjwt-jackson` 0.13.0 keeps Jackson 2 (`jackson-databind` 2.21.9, `jackson-core`) on the runtime classpath, next to Jackson 3; since DGS 12 and Flyway 12 it is the only library that does (`dependencyInsight`, Boot 4.2.1) | jjwt has no Jackson 3 module; the JSON library of token signing and parsing is not changed by a version bump; runtime only, no project code uses Jackson 2. Approved on 2026-12-18 | When jjwt supports Jackson 3, or in step M (`jjwt-gson` or an own Jackson 3 `Serializer`/`Deserializer`, Modernization backlog) |
+| 08 | `jjwt-jackson` 0.13.0 keeps Jackson 2 (`jackson-databind` 2.21.9, `jackson-core`) on the runtime classpath, next to Jackson 3; since DGS 12 and Flyway 12 it is the only library that does (`dependencyInsight`, Boot 4.2.1) | jjwt has no Jackson 3 module; the JSON library of token signing and parsing is not changed by a version bump; runtime only, no project code uses Jackson 2. Approved on 2026-12-18 | M1: `jjwt-jackson` replaced with `jjwt-gson`, no Jackson 2 left on the runtime classpath |
 
 ## Modernization backlog
 
@@ -935,7 +1014,7 @@ files change and the change goes to "Accepted API changes".
 
 - Remove the generated default user ("Using generated security password" in the startup log): the in-memory user of
   `UserDetailsServiceAutoConfiguration` is not used by the JWT authentication. Logged at WARN since Boot 2.7
-  (step 03).
+  (step 03). **Done in M1.**
 - Contract test of the CORS preflight (`OPTIONS` with `Origin`): not covered by step 01, checked by hand in step 03.
 - Type the map in `GraphQLCustomizeExceptionHandler.errorsToMap` instead of the raw `List` (`[unchecked]` warning).
 - Stop leaking the GraphQL cursor into REST: `@JsonIgnore` on `getCursor()` of `ArticleData` and `CommentData`
@@ -962,13 +1041,15 @@ files change and the change goes to "Accepted API changes".
   step 00, and the size of an image depends mostly on its base image and JRE, not on the migration. Found in step 10.
 - Database for the container: the default `jdbc:sqlite:dev.db` cannot be written in the Paketo image (`/workspace`,
   non-root); a writable path or an external database set from outside (`SPRING_DATASOURCE_URL`). Found in step 05.
-- Bump `sqlite-jdbc` 3.36.0.3 (pinned in `build.gradle` since step 00, not managed by the Boot BOM, so no step
-  moved it): the only Critical/High finding of Trivy in the final jar, CVE-2023-32697 (High), fixed in 3.41.2.2.
-  Flyway with SQLite and the contract tests checked after the bump. Found in step 10.
+- Let the Boot BOM manage `sqlite-jdbc`: the version 3.36.0.3 declared in `build.gradle` since step 00 overrides the
+  one of the BOM (3.53.4.0 in Boot 4.2.1; `dependencyInsight` shows "selected by rule"), because a version declared
+  on a dependency wins over the dependency management, so no step moved it. The only Critical/High finding of Trivy
+  in the final jar, CVE-2023-32697 (High), fixed in 3.41.2.2. Flyway with SQLite, dates and the contract tests
+  checked after the change. Found in step 10; the cause found while planning step M. **Done in M1.**
 - Explicit charset for the JWT secret: `secret.getBytes()` in `DefaultJwtService` uses the default charset (UTF-8
-  since JDK 18, before that Cp1252 on Windows); harmless while the secret is ASCII. Found in step 06.
+  since JDK 18, before that Cp1252 on Windows); harmless while the secret is ASCII. Found in step 06. **Done in M1.**
 - Remove `spring-boot-starter-hateoas`: nothing in `src` uses Spring HATEOAS. Found in step 07. Since step 08 it also
-  brings `spring-plugin-core` 4.2.0-RC1 (a dependency of Spring HATEOAS 3.2.0) into the jar.
+  brings `spring-plugin-core` 4.2.0-RC1 (a dependency of Spring HATEOAS 3.2.0) into the jar. **Done in M1.**
 - Health probes: Spring Boot Actuator (`/actuator/health`, liveness and readiness) for running in containers. Found in
   step 05.
 - Honour `spring.graphql.http.methods`: the own `GraphQlHttpHandler` of `GraphQlConfig` ignores it (always `POST`);
@@ -976,3 +1057,4 @@ files change and the change goes to "Accepted API changes".
   `UNWRAP_ROOT_VALUE` (Key decisions, step 05). Found in step 08.
 - Jackson 2 off the classpath: replace `jjwt-jackson` with `jjwt-gson` or an own Jackson 3 `Serializer`/`Deserializer`
   for jjwt (`Jwts.builder().json(...)`, `Jwts.parser().json(...)`), tokens checked to stay the same (Debts, step 08).
+  **Done in M1** (`jjwt-gson`).
