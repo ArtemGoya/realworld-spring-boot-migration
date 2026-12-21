@@ -43,7 +43,8 @@ public class ProfileApi {
             target -> {
               FollowRelation followRelation = new FollowRelation(user.getId(), target.getId());
               userRepository.saveRelation(followRelation);
-              return profileResponse(profileQueryService.findByUsername(username, user).get());
+              return profileResponse(
+                  profileQueryService.findByUsername(username, user).orElseThrow());
             })
         .orElseThrow(ResourceNotFoundException::new);
   }
@@ -59,7 +60,8 @@ public class ProfileApi {
           .map(
               relation -> {
                 userRepository.removeRelation(relation);
-                return profileResponse(profileQueryService.findByUsername(username, user).get());
+                return profileResponse(
+                    profileQueryService.findByUsername(username, user).orElseThrow());
               })
           .orElseThrow(ResourceNotFoundException::new);
     } else {

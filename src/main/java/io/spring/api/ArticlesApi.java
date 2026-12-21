@@ -30,7 +30,7 @@ public class ArticlesApi {
       @Valid @RequestBody NewArticleParam newArticleParam, @AuthenticationPrincipal User user) {
     Article article = articleCommandService.createArticle(newArticleParam, user);
     return ResponseEntity.ok(
-        Map.of("article", articleQueryService.findById(article.getId(), user).get()));
+        Map.of("article", articleQueryService.findById(article.getId(), user).orElseThrow()));
   }
 
   @GetMapping(path = "feed")

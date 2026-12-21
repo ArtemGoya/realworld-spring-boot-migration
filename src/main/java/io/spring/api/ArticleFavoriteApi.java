@@ -33,7 +33,7 @@ public class ArticleFavoriteApi {
         articleRepository.findBySlug(slug).orElseThrow(ResourceNotFoundException::new);
     ArticleFavorite articleFavorite = new ArticleFavorite(article.getId(), user.getId());
     articleFavoriteRepository.save(articleFavorite);
-    return responseArticleData(articleQueryService.findBySlug(slug, user).get());
+    return responseArticleData(articleQueryService.findBySlug(slug, user).orElseThrow());
   }
 
   @DeleteMapping
@@ -47,7 +47,7 @@ public class ArticleFavoriteApi {
             favorite -> {
               articleFavoriteRepository.remove(favorite);
             });
-    return responseArticleData(articleQueryService.findBySlug(slug, user).get());
+    return responseArticleData(articleQueryService.findBySlug(slug, user).orElseThrow());
   }
 
   private ResponseEntity<Map<String, Object>> responseArticleData(final ArticleData articleData) {
