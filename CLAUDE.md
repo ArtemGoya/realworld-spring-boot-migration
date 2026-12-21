@@ -69,10 +69,10 @@ Package root `io.spring`, layered DDD-style with CQRS (separate write and read m
 - `infrastructure`
   - `repository/MyBatis*Repository` implement the `core` repository interfaces on top of `mybatis/mapper/*Mapper` (write model).
   - `mybatis/readservice/*` are MyBatis interfaces for the read model, mapping straight to DTOs.
-  - SQL lives in XML: `src/main/resources/mapper/*.xml` (one per mapper/read service interface; `TransferData.xml` holds shared result maps). `DateTimeHandler` maps Joda `DateTime`.
+  - SQL lives in XML: `src/main/resources/mapper/*.xml` (one per mapper/read service interface; `TransferData.xml` holds shared result maps). Dates are `java.time.Instant`, mapped by the built-in MyBatis `InstantTypeHandler`; `sqlite-jdbc` stores them as `INTEGER` milliseconds (its default `date_class`).
   - `service/DefaultJwtService` implements JWT signing (`jwt.secret`, `jwt.sessionTime` in `application.properties`).
 - `api` — REST adapter (Spring MVC `*Api` controllers). Current user arrives via `@AuthenticationPrincipal User`. Errors are thrown as exceptions in `api/exception` and mapped by `CustomizeExceptionHandler` (validation errors → 422); the error body is written by `ErrorResourceSerializer`.
-- JSON format: request bodies are unwrapped from a root object (`@JsonRootName` on the param classes + `spring.jackson.deserialization.UNWRAP_ROOT_VALUE=true`); responses are wrapped by hand in the controllers (`put("article", ...)`); Joda `DateTime` is serialized by `io.spring.JacksonCustomizations`. **Any change to the JSON format, of requests or responses, is a breaking change.**
+- JSON format: request bodies are unwrapped from a root object (`@JsonRootName` on the param classes + `spring.jackson.deserialization.UNWRAP_ROOT_VALUE=true`); responses are wrapped by hand in the controllers (`put("article", ...)`); `Instant` is serialized by `io.spring.JacksonCustomizations` with `io.spring.InstantFormatter` (always 3 fraction digits, UTC), which the GraphQL datafetchers use too. **Any change to the JSON format, of requests or responses, is a breaking change.**
 - `api/security` — `WebSecurityConfig` (stateless, CSRF off, CORS `*`, route permit rules) and `JwtTokenFilter`, which reads `Authorization: Token <jwt>` and puts the domain `User` in the `SecurityContext` as principal.
 - `graphql` — DGS adapter (`*Datafetcher` for queries/child fields, `*Mutation` for mutations). Schema: `src/main/resources/schema/schema.graphqls`; generated types (`io.spring.graphql.types.*`, `DgsConstants`) are produced into `build/generated` by `generateJava` — don't edit or hand-write them. `/graphql` is `permitAll` in security config; resolvers enforce auth themselves via `SecurityUtil.getCurrentUser()` and throw `graphql/exception/AuthenticationException`. Mutations return a payload with `localContext(entity)` that child datafetchers use to resolve the actual data.
 
@@ -82,7 +82,7 @@ REST and GraphQL must stay thin adapters over the same `application`/`core` serv
 
 - SQLite file `dev.db` in the project root for `bootRun`; schema created by Flyway from `src/main/resources/db/migration` (add new `V<n>__*.sql` files rather than editing `V1`).
 - The `test` profile (`src/main/resources/application-test.properties`) uses in-memory SQLite.
-- MyBatis is configured with `map-underscore-to-camel-case`, and type handlers are scanned from `io.spring.infrastructure.mybatis`.
+- MyBatis is configured with `map-underscore-to-camel-case`.
 
 ## Tests
 

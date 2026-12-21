@@ -88,9 +88,9 @@ One line per decision with its reason; extended during the steps.
 - **GraphQL reads its requests with its own JSON converter** (`io.spring.graphql.GraphQlConfig`): a copy of the
   application's `ObjectMapper` with `UNWRAP_ROOT_VALUE` off, passed to `GraphQlHttpHandler`. REST needs the global
   `spring.jackson.deserialization.UNWRAP_ROOT_VALUE=true` for its wrapped request bodies, GraphQL requests are not
-  wrapped. The copy keeps the Joda module and the rest of the Boot configuration. Removing the global setting and
-  unwrapping only the REST param classes would fix the cause, but it changes how all REST bodies are read, which no
-  version bump forces (step 05).
+  wrapped. The copy keeps the module of `JacksonCustomizations` and the rest of the Boot configuration. Removing the
+  global setting and unwrapping only the REST param classes would fix the cause, but it changes how all REST bodies
+  are read, which no version bump forces (step 05).
 - **CI is a quality gate, not a delivery pipeline:** it runs the tests and the format check and publishes no artifact;
   the container image is checked by hand at every step from step 05. Building and smoke-testing the image in CI (and
   running the contract tests against it) is in the modernization backlog. In a project deployed as containers it
@@ -983,6 +983,75 @@ Branch `modernize/close-debts`, started 2026-12-19, closed 2026-12-20, pull requ
   the documentation on my request.
 - Time spent: about 3 h.
 
+#### M2: Joda-Time → `java.time`
+
+Branch `modernize/java-time`, started 2026-12-20, closed 2026-12-21, pull request #17.
+
+**Before the change**
+
+- Goal: replace Joda-Time with `java.time` (`Instant`) in the domain, DTOs, MyBatis, Jackson, the GraphQL cursor and
+  the tests, and remove `joda-time` from `build.gradle`. Tests before: 158.
+- Expected: no API change; dates keep 3 fraction digits and `Z`, the cursor keeps its format.
+- OpenRewrite not used: `org.openrewrite.java.joda.time.NoJodaTime` (module `rewrite-joda` 0.10.0, the version on
+  rewrite 8.88.0 of the init script; `rewrite-migrate-java` only refers to it) checked in a dry run. It changes all
+  18 files, but to `ZonedDateTime` in the system zone instead of `Instant`, keeps the Joda `ISODateTimeFormat` in the
+  4 places that format dates (`JacksonCustomizations`, both datafetchers, `ArticleApiTest`), where the result does
+  not compile, and leaves `build.gradle` unchanged. What it would save is the change of the declared types; the
+  formatter, the part with the risk to the API, would have to be written by hand anyway.
+
+**After the change**
+
+- Problems:
+  - **The old type handler shared one `Calendar` between threads** (found while choosing the new handler, never seen
+    as a symptom). `DateTimeHandler` passed a static `UTC_CALENDAR` to `ResultSet.getTimestamp(column, calendar)`;
+    for an `INTEGER` column `sqlite-jdbc` calls `setTimeInMillis(...)` and then `getTime()` on that calendar
+    (`JDBC3ResultSet.getTimestamp`), so two concurrent reads could return each other's date (`Calendar` is not
+    thread-safe). Fix: the own handler removed, see MyBatis below.
+- Changes without problems:
+  - One formatter for the dates of the API: `InstantFormatter` (`yyyy-MM-dd'T'HH:mm:ss.SSS'Z'` in UTC), used by
+    `JacksonCustomizations` (`ApiInstantSerializer`), both datafetchers and `ArticleApiTest`, instead of four copies of
+    Joda's `ISODateTimeFormat.dateTime().withZoneUTC()`. The default `java.time` format (`ISO_INSTANT`) writes 0, 3, 6
+    or 9 fraction digits as needed, so a whole second would lose the fraction and `Instant.now()` would give
+    microseconds. A unit test covers a whole second (`.000Z`), microseconds (truncated, not rounded) and `.500Z`; the
+    contract tests would catch a whole second only about once in 1000 dates. Jackson 3 uses the own serializer, not
+    its built-in one for `java.time`: `ArticleApiTest.should_read_article_success` serializes an `Instant.now()` with
+    microseconds and would fail on 6 digits.
+  - `DateTime` → `Instant` in the domain, DTOs, query services, `CommentReadService` and the tests; `new DateTime()`
+    → `Instant.now()`. In memory a date has microseconds, in SQLite milliseconds; harmless, because `Article` and
+    `Comment` are equal by id and every date leaves the API through the formatter.
+  - GraphQL cursor: `toEpochMilli()` and `Instant.ofEpochMilli(...)`, same string as before.
+  - MyBatis: the built-in `InstantTypeHandler` (registered by default in MyBatis 3.5.19) instead of an own handler;
+    `mybatis.type-handlers-package` removed with it. It passes no calendar, which changes nothing here: with its
+    default `date_class=INTEGER`, `sqlite-jdbc` stores milliseconds and ignores the calendar when it writes and when
+    it reads an `INTEGER` column (`CorePreparedStatement.setDateByMilliseconds`, `JDBC3ResultSet.getTimestamp`).
+    Assumption: `date_class` stays `INTEGER`; with `TEXT` the built-in handler would use the zone of the JVM
+    ([MyBatis, typeHandlers](https://mybatis.org/mybatis-3/configuration.html#typeHandlers)). Checked with the JVM in
+    `+01:00`: the new jar reads a database written by the old handler with the same dates and cursors, new rows are
+    written in UTC, and the cursor pages in both directions.
+  - `joda-time` removed from `build.gradle`; no other dependency brings it (compile, runtime and test runtime
+    classpath).
+- API changes: none (`git diff main -- src/test/resources/contract/` empty).
+- Found on the way: `PUT /articles/{slug}` never writes `updated_at`, which hides a mismatch in the GraphQL cursor of
+  articles; added to the backlog (candidate for M6).
+- Quick runtime check (Temurin 25.0.5.1):
+  - Tests: 158 → 161 / 0 skipped (`InstantFormatterTest`, 3 tests).
+  - Coverage: lines 92.4 → 92.7 % (1108 of 1195, computed from Missed/Lines in the Total row; fewer lines without
+    `DateTimeHandler`), instructions 92 % (4345 of 4682).
+  - Jar: 59.4 → 58.8 MiB (`joda-time`).
+  - Startup log: no WARN. Dates through REST and GraphQL and the GraphQL cursor unchanged on a fresh database and on
+    the database of the previous commit.
+  - Image: not built; the change does not touch it beyond the jar (built in M1).
+- Debts: none.
+- Where Claude was wrong: the plan said that `Instant.toString()` drops trailing zeros (`.500Z` → `.5Z`); it writes
+  groups of 3 digits, and the real traps are a whole second and microseconds (corrected before any code). It
+  recalled the OpenRewrite recipe as part of `rewrite-migrate-java`; it is in `rewrite-joda`, under another package.
+- Division of work: Claude proposed `Instant`, the order of the commits and the built-in handler, and I accepted. I
+  wrote the formatter and its test, the cursor, the serializer and the formatting in the datafetchers and the test,
+  removed the handler, the property and `joda-time`. Claude changed the types in 11 files on my request, checked the
+  OpenRewrite recipe in a dry run, read the MyBatis and `sqlite-jdbc` sources (and found the race), reviewed every
+  change, ran the checks and wrote the documentation on my request.
+- Time spent: about 2 h.
+
 ## Accepted API changes
 
 Every changed golden file of the contract tests, with the step, the reason and the date of the approval.
@@ -1025,6 +1094,12 @@ files change and the change goes to "Accepted API changes".
   `localContext`, `ArticleDatafetcher.getCommentArticle` expects `CommentData`). API change; found in step 01.
 - One point of view in GraphQL `Profile.feed`: `favorited` is computed for the profile owner, `author.following` for
   the viewer. API change; found in step 01.
+- Keep `updatedAt` of an article up to date, together with the GraphQL cursor of articles: `Article.update()` sets
+  a new `updatedAt`, but the `<update>` in `ArticleMapper.xml` does not write `updated_at`, so `PUT /articles/{slug}`
+  leaves it equal to `createdAt`. `ArticleData.getCursor()` builds the cursor from `updatedAt` while
+  `ArticleReadService.xml` pages by `created_at`; harmless only while `updated_at` never changes, so fixing the update
+  alone would make the cursor skip or repeat edited articles. Both in one change: `updated_at` in the `<update>`, the
+  cursor from `createdAt`. API change (`updatedAt` after an edit); found in M2.
 - Contract tests independent of the test order: run on their own they fail, because the static
   `ResourcePatternResolver` of `MybatisProperties` keeps the class loader of the first stopped Tomcat (step 07,
   "After the change"). Options: one shared context for all contract test classes, a test that loads the class first,
