@@ -43,7 +43,7 @@ public class MyBatisUserRepository implements UserRepository {
 
   @Override
   public void saveRelation(FollowRelation followRelation) {
-    if (!findRelation(followRelation.getUserId(), followRelation.getTargetId()).isPresent()) {
+    if (findRelation(followRelation.getUserId(), followRelation.getTargetId()).isEmpty()) {
       userMapper.saveRelation(followRelation);
     }
   }
