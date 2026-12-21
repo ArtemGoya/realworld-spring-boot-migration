@@ -513,13 +513,23 @@ module.
 
 ### M3: records for request params (`modernize/records`)
 
-- [ ] The `*Param` classes (`NewArticleParam`, `UpdateArticleParam`, `RegisterParam`, `UpdateUserParam`, …) as records:
-      `@JsonRootName`, Bean Validation and the custom constraints (`DuplicatedArticleConstraint`, …) on the record
-      components. OpenRewrite `LombokValueToRecord` checked first (it may not handle `@Getter` with `@Builder`)
-- [ ] Tests that use the Lombok builders of these classes rewritten
+- [x] OpenRewrite `LombokValueToRecord` checked first: it converts only classes with `@Value`, and none of the
+      `*Param` classes has it (they use `@Getter` with constructors). The only class it converts is the read DTO
+      `ArticleFavoriteCount`, which MyBatis builds through `<constructor>`, so the XML stays as it is
+- [ ] The 6 `*Param` classes as records: `NewArticleParam`, `UpdateArticleParam`, `RegisterParam`, `UpdateUserParam`,
+      and `LoginParam` and `NewCommentParam` (package-private, in `UsersApi` and `CommentsApi`). `@JsonRootName`, Bean
+      Validation and the custom constraints (`DuplicatedArticleConstraint`, …) on the record components; callers use
+      the record accessors (`title()` instead of `getTitle()`)
+- [ ] Default values: `UpdateArticleParam` and `UpdateUserParam` (`@Builder.Default`) default to `""`, a record
+      component of a field missing from the JSON is `null`. Checked that every reader treats `null` like `""`
+- [ ] The Lombok builders are used only by the GraphQL mutations (`ArticleMutation`, `UserMutation`), not by tests:
+      `@Builder` kept on the record (Lombok supports it, but not `@Builder.Default`) or replaced by the canonical
+      constructor
 - [ ] Validation errors (422) unchanged in the contract tests
 - [ ] Read DTOs (`ArticleData` and the others) stay classes: MyBatis maps them through setters and nested result maps,
-      and records would mean rewriting the XML mappings with no change a reader would see
+      and records would mean rewriting the XML mappings with no change a reader would see. The exception is
+      `ArticleFavoriteCount`, built through `<constructor>`: converted by `LombokValueToRecord` in its own commit,
+      followed by `spotlessApply`
 
 ### M4: modern Java syntax (`modernize/modern-java`)
 
