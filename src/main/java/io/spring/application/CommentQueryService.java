@@ -10,7 +10,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import java.util.stream.Collectors;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -42,7 +41,7 @@ public class CommentQueryService {
               user.getId(),
               comments.stream()
                   .map(commentData -> commentData.getProfileData().getId())
-                  .collect(Collectors.toList()));
+                  .toList());
       comments.forEach(
           commentData -> {
             if (followingAuthors.contains(commentData.getProfileData().getId())) {
@@ -65,7 +64,7 @@ public class CommentQueryService {
               user.getId(),
               comments.stream()
                   .map(commentData -> commentData.getProfileData().getId())
-                  .collect(Collectors.toList()));
+                  .toList());
       comments.forEach(
           commentData -> {
             if (followingAuthors.contains(commentData.getProfileData().getId())) {
