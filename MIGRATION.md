@@ -1109,6 +1109,73 @@ Branch `modernize/records`, started 2026-12-21, closed 2026-12-21, pull request 
   the documentation on my request.
 - Time spent: about 1 h.
 
+#### M4: modern Java syntax
+
+Branch `modernize/modern-java`, started 2026-12-21, closed 2026-12-21, pull request #19.
+
+**Before the change**
+
+- Goal: modern Java syntax where it makes the code clearer, no rewrite for its own sake: `Map.of` instead of
+  double-brace maps, `Stream.toList()`, `Optional.isEmpty()` and `orElseThrow()`, a `switch` with type patterns;
+  optionally a switch expression and text blocks in the test code. Tests before: 161.
+- Expected: no API change.
+- OpenRewrite (`rewrite-migrate-java` 3.41.0) checked first: `UseMapOf`, `ReplaceStreamCollectWithToList`,
+  `OptionalNotPresentToIsEmpty`, `UseTextBlocks` and `SwitchCaseReturnsToSwitchExpression` used, one recipe per
+  commit, `spotlessApply` after each. A recipe with options or limited to one file runs as a declarative recipe from a
+  local `rewrite.yml`, not committed (`-Drewrite.activeRecipe` takes no options).
+- Not done: text blocks for the GraphQL queries of the contract tests (7 golden files of GraphQL errors hold the
+  `locations` of the query), `Arrays.asList` → `List.of` in the tests (50 calls, no gain in clarity).
+
+**After the change**
+
+- Problems:
+  - **`UseMapOf` output does not compile.** The recipe replaces the anonymous `HashMap` with `Map.of(...)`, but not
+    the declared type, and `Map.of` returns a `Map`: `ArticleFavoriteApi.responseArticleData` and 4 helpers of the
+    API tests returned `HashMap`. Fixed by hand in the same commit (`HashMap` → `Map`). The recipe also rewrote the
+    plain `put` calls in `ContractTestBase` into `new HashMap<>(Map.of(...))`; left out, because it is not
+    double-brace, and `Map.of` would throw on a `null` value in a request body builder.
+- Changes without problems:
+  - `Map.of` in 14 places of `src/main` and in the API tests; every map has one key and a non-null value, so the
+    JSON is unchanged.
+  - `Stream.toList()` in 16 places (`convertToList: true`); no caller changes these lists. `Article.tags` is built
+    unmodifiable, but MyBatis loads an article through the no-argument constructor and creates its own list.
+  - `!isPresent()` → `isEmpty()` in 4 places (recipe); unchecked `Optional.get()` → `orElseThrow()` in 12 places
+    (by hand): same `NoSuchElementException`, so the same behaviour. A 404 instead of the 500 would be an API change
+    (M6).
+  - `GraphQLCustomizeExceptionHandler`: a `switch` with type patterns replaces the `instanceof` chain and its cast.
+    No `case null`: `DataFetcherExceptionHandlerParameters` is `@NullMarked` (JSpecify) in graphql-java 26.2, so
+    `getException()` is non-null.
+  - Test code: a switch expression in `ContractNormalizer` by hand (`SwitchCaseReturnsToSwitchExpression` makes no
+    change when a case has more than a `return`); text blocks for the 6 multi-line JSON literals of
+    `ContractNormalizerTest` (`UseTextBlocks`, its `\` line continuations removed by hand, since the test parses
+    the JSON).
+- API changes: no golden file (`git diff main -- src/test/resources/contract/` empty). One error message without a
+  golden file changed: the `ClassCastException` of the known GraphQL `Comment.article` bug in `addComment` now names
+  `java.util.ImmutableCollections$Map1` instead of the anonymous `HashMap` subclass; see Accepted API changes.
+- Quick runtime check (Temurin 25.0.5.1):
+  - Tests: 161 → 161 / 0 skipped.
+  - Coverage: lines 92.8 → 92.8 % (1088 of 1173, computed from Missed/Lines in the Total row; fewer lines without
+    the anonymous classes), instructions 92 % (4136 of 4450).
+  - Jar: 58.8 MiB, unchanged.
+  - Startup log: no WARN. On a fresh database, REST: every endpoint that returns a `Map.of` body, the 422 errors
+    (duplicate registration, login with a wrong password, `PUT /user` with a taken email, duplicate article title,
+    empty comment), follow twice without a duplicate relation, `following` in the comment list, `favoritesCount`.
+    GraphQL: the three branches of the exception handler (`UNAUTHENTICATED` on a wrong login, `BAD_REQUEST` with the
+    field errors, the default handler for an unknown article), `followUser`, the articles connection.
+  - Image: not built; the change does not touch it beyond the jar.
+- Debts: none.
+- Where Claude was wrong: it recommended `case null, default` as free of cost without checking the nullness
+  annotations of graphql-java; IntelliJ reported the label as unreachable, and the check found `@NullMarked`. It named
+  `create-article-without-token` as the contract test of the `UNAUTHENTICATED` branch (it goes to the default handler;
+  the branch is covered by `login-with-wrong-password`), expected `avoidLineContinuations` to drop the `\` of the text
+  blocks, and planned `SwitchCaseReturnsToSwitchExpression` for a switch it does not convert.
+- Division of work: Claude checked the recipes in dry runs, counted the places, checked `null` values and the lists
+  that callers change, and found the `locations` in the golden files that rule out text blocks in the queries. I ran
+  the recipes, fixed the types after `UseMapOf`, left out `ContractTestBase`, and made the changes by hand: the
+  `orElseThrow()` calls, the `switch` with type patterns (Claude asked why `_` and what happens to `null`) and the
+  switch expression. Claude reviewed every change, ran the checks and wrote the documentation on my request.
+- Time spent: about 2 h.
+
 ## Accepted API changes
 
 Every changed golden file of the contract tests, with the step, the reason and the date of the approval.
@@ -1124,6 +1191,7 @@ Every changed golden file of the contract tests, with the step, the reason and t
 | 07 | 3 `ProblemDetail` bodies: `rest/errors/login-with-malformed-body.json`, `rest/errors/register-without-root-object.json`, `rest/security/articles-with-trailing-slash.json` | `"type": "about:blank"` removed; status, `title`, `detail`, `instance` and `Content-Type` unchanged (keys now in alphabetical order, the Jackson 3 default; `STRICT` ignores the order) | Spring Framework 7 no longer sets `type` to `about:blank` by default, and its Jackson mixin (`@JsonInclude(NON_EMPTY)`) leaves the `null` out ([spring-framework#35294](https://github.com/spring-projects/spring-framework/pull/35294); reported as [#36908](https://github.com/spring-projects/spring-framework/issues/36908), closed as expected). Accepted on 2026-12-17: RFC 9457 defines a missing `type` as `about:blank`, so the meaning is unchanged; keeping the field would mean overriding the framework default, as in steps 04 and 05 |
 | 07 | No golden file (the value is a placeholder): the format check `ERROR_TIMESTAMP` in `ContractNormalizer`, used by the default Boot error body of 7 contract tests (404 and 403), and its unit test `ContractNormalizerTest.should_accept_the_timestamp_format_of_the_spring_boot_error_body` | `timestamp`: `2026-12-17T13:28:30.569+00:00` → `2026-12-17T13:28:30.569Z`; the check now expects `Z`, the same format as the API dates (`API_TIMESTAMP`), and the input of the unit test is in the new format | Boot still puts a `java.util.Date` into `DefaultErrorAttributes`; Jackson 3 writes it with `Z` for UTC, Jackson 2 wrote `+00:00` (checked with `new Date(0)` on both). Accepted on 2026-12-17: both are ISO 8601 for the same instant; keeping the old format would need `spring.jackson.use-jackson2-defaults` or an own date format, a workaround for the whole mapper. An assertion of the test code changed, recorded here as the migration rules require |
 | 08 | 3 `ProblemDetail` bodies: `rest/errors/login-with-malformed-body.json`, `rest/errors/register-without-root-object.json`, `rest/security/articles-with-trailing-slash.json` | `"instance": <request path>` removed; status, `title`, `detail` and `Content-Type` unchanged | Spring Framework 7.1 no longer sets `instance` to the request path ([spring-framework#35969](https://github.com/spring-projects/spring-framework/issues/35969), [7.1 Release Notes](https://github.com/spring-projects/spring-framework/wiki/Spring-Framework-7.1-Release-Notes)). Accepted on 2026-12-18: `instance` is optional in RFC 9457 and identifies an occurrence of the problem, which a request path does not; the client knows the path it called. Keeping it would need an `ErrorResponse.Interceptor`, overriding the framework default, as rejected for `type` in step 07 |
+| M4 | No golden file (no contract test queries `Comment.article`): GraphQL `addComment` with `comment { article { … } }` | `errors[0].message` of the `ClassCastException`: the anonymous `HashMap` subclass of `CommentDatafetcher` → `java.util.ImmutableCollections$Map1`; the error (`INTERNAL`, `comment: null`) unchanged | `CommentDatafetcher` passes its `localContext` as `Map.of` instead of a double-brace `HashMap`; the bug itself is from before the migration (step 01). Accepted on 2026-12-21: the message already held a class loader hash that changes per run, and the bug is a candidate for M6 |
 
 ## Debts
 
