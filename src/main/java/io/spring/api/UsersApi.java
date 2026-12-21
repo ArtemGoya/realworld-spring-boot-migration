@@ -15,7 +15,6 @@ import io.spring.core.user.UserRepository;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import lombok.AllArgsConstructor;
@@ -37,7 +36,7 @@ public class UsersApi {
   @RequestMapping(path = "/users", method = POST)
   public ResponseEntity createUser(@Valid @RequestBody RegisterParam registerParam) {
     User user = userService.createUser(registerParam);
-    UserData userData = userQueryService.findById(user.getId()).get();
+    UserData userData = userQueryService.findById(user.getId()).orElseThrow();
     return ResponseEntity.status(201)
         .body(userResponse(new UserWithToken(userData, jwtService.toToken(user))));
   }
@@ -47,7 +46,7 @@ public class UsersApi {
     Optional<User> optional = userRepository.findByEmail(loginParam.email());
     if (optional.isPresent()
         && passwordEncoder.matches(loginParam.password(), optional.get().getPassword())) {
-      UserData userData = userQueryService.findById(optional.get().getId()).get();
+      UserData userData = userQueryService.findById(optional.get().getId()).orElseThrow();
       return ResponseEntity.ok(
           userResponse(new UserWithToken(userData, jwtService.toToken(optional.get()))));
     } else {
@@ -56,11 +55,7 @@ public class UsersApi {
   }
 
   private Map<String, Object> userResponse(UserWithToken userWithToken) {
-    return new HashMap<String, Object>() {
-      {
-        put("user", userWithToken);
-      }
-    };
+    return Map.of("user", userWithToken);
   }
 }
 

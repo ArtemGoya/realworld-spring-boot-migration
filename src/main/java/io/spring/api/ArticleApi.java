@@ -11,7 +11,6 @@ import io.spring.core.article.ArticleRepository;
 import io.spring.core.service.AuthorizationService;
 import io.spring.core.user.User;
 import jakarta.validation.Valid;
-import java.util.HashMap;
 import java.util.Map;
 import lombok.AllArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -57,7 +56,9 @@ public class ArticleApi {
                   articleCommandService.updateArticle(article, updateArticleParam);
               return ResponseEntity.ok(
                   articleResponse(
-                      articleQueryService.findBySlug(updatedArticle.getSlug(), user).get()));
+                      articleQueryService
+                          .findBySlug(updatedArticle.getSlug(), user)
+                          .orElseThrow()));
             })
         .orElseThrow(ResourceNotFoundException::new);
   }
@@ -79,10 +80,6 @@ public class ArticleApi {
   }
 
   private Map<String, Object> articleResponse(ArticleData articleData) {
-    return new HashMap<String, Object>() {
-      {
-        put("article", articleData);
-      }
-    };
+    return Map.of("article", articleData);
   }
 }

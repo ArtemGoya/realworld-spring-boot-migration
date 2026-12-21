@@ -28,7 +28,7 @@ import io.spring.graphql.types.Article;
 import io.spring.graphql.types.ArticleEdge;
 import io.spring.graphql.types.ArticlesConnection;
 import io.spring.graphql.types.Profile;
-import java.util.HashMap;
+import java.util.Map;
 import java.util.stream.Collectors;
 import lombok.AllArgsConstructor;
 
@@ -76,7 +76,7 @@ public class ArticleDatafetcher {
                                 .cursor(a.getCursor().toString())
                                 .node(buildArticleResult(a))
                                 .build())
-                    .collect(Collectors.toList()))
+                    .toList())
             .build();
     return DataFetcherResult.<ArticlesConnection>newResult()
         .data(articlesConnection)
@@ -126,7 +126,7 @@ public class ArticleDatafetcher {
                                 .cursor(a.getCursor().toString())
                                 .node(buildArticleResult(a))
                                 .build())
-                    .collect(Collectors.toList()))
+                    .toList())
             .build();
     return DataFetcherResult.<ArticlesConnection>newResult()
         .data(articlesConnection)
@@ -180,7 +180,7 @@ public class ArticleDatafetcher {
                                 .cursor(a.getCursor().toString())
                                 .node(buildArticleResult(a))
                                 .build())
-                    .collect(Collectors.toList()))
+                    .toList())
             .build();
     return DataFetcherResult.<ArticlesConnection>newResult()
         .data(articlesConnection)
@@ -233,7 +233,7 @@ public class ArticleDatafetcher {
                                 .cursor(a.getCursor().toString())
                                 .node(buildArticleResult(a))
                                 .build())
-                    .collect(Collectors.toList()))
+                    .toList())
             .build();
     return DataFetcherResult.<ArticlesConnection>newResult()
         .data(articlesConnection)
@@ -288,7 +288,7 @@ public class ArticleDatafetcher {
                                 .cursor(a.getCursor().toString())
                                 .node(buildArticleResult(a))
                                 .build())
-                    .collect(Collectors.toList()))
+                    .toList())
             .build();
     return DataFetcherResult.<ArticlesConnection>newResult()
         .data(articlesConnection)
@@ -308,12 +308,7 @@ public class ArticleDatafetcher {
             .orElseThrow(ResourceNotFoundException::new);
     Article articleResult = buildArticleResult(articleData);
     return DataFetcherResult.<Article>newResult()
-        .localContext(
-            new HashMap<String, Object>() {
-              {
-                put(articleData.getSlug(), articleData);
-              }
-            })
+        .localContext(Map.of(articleData.getSlug(), articleData))
         .data(articleResult)
         .build();
   }
@@ -329,12 +324,7 @@ public class ArticleDatafetcher {
             .orElseThrow(ResourceNotFoundException::new);
     Article articleResult = buildArticleResult(articleData);
     return DataFetcherResult.<Article>newResult()
-        .localContext(
-            new HashMap<String, Object>() {
-              {
-                put(articleData.getSlug(), articleData);
-              }
-            })
+        .localContext(Map.of(articleData.getSlug(), articleData))
         .data(articleResult)
         .build();
   }
@@ -346,12 +336,7 @@ public class ArticleDatafetcher {
         articleQueryService.findBySlug(slug, current).orElseThrow(ResourceNotFoundException::new);
     Article articleResult = buildArticleResult(articleData);
     return DataFetcherResult.<Article>newResult()
-        .localContext(
-            new HashMap<String, Object>() {
-              {
-                put(articleData.getSlug(), articleData);
-              }
-            })
+        .localContext(Map.of(articleData.getSlug(), articleData))
         .data(articleResult)
         .build();
   }

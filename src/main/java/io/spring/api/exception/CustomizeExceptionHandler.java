@@ -6,9 +6,8 @@ import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.List;
-import java.util.stream.Collectors;
+import java.util.Map;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
@@ -37,7 +36,7 @@ public class CustomizeExceptionHandler extends ResponseEntityExceptionHandler {
                         fieldError.getField(),
                         fieldError.getCode(),
                         fieldError.getDefaultMessage()))
-            .collect(Collectors.toList());
+            .toList();
 
     ErrorResource error = new ErrorResource(errorResources);
 
@@ -50,13 +49,7 @@ public class CustomizeExceptionHandler extends ResponseEntityExceptionHandler {
   @ExceptionHandler(InvalidAuthenticationException.class)
   public ResponseEntity<Object> handleInvalidAuthentication(
       InvalidAuthenticationException e, WebRequest request) {
-    return ResponseEntity.status(UNPROCESSABLE_CONTENT)
-        .body(
-            new HashMap<String, Object>() {
-              {
-                put("message", e.getMessage());
-              }
-            });
+    return ResponseEntity.status(UNPROCESSABLE_CONTENT).body(Map.of("message", e.getMessage()));
   }
 
   @Override
@@ -74,7 +67,7 @@ public class CustomizeExceptionHandler extends ResponseEntityExceptionHandler {
                         fieldError.getField(),
                         fieldError.getCode(),
                         fieldError.getDefaultMessage()))
-            .collect(Collectors.toList());
+            .toList();
 
     return ResponseEntity.status(UNPROCESSABLE_CONTENT).body(new ErrorResource(errorResources));
   }

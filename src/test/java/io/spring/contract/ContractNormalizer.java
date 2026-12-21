@@ -76,42 +76,31 @@ public final class ContractNormalizer {
     if (value.isNull()) {
       return null;
     }
-    switch (name) {
-      case "token":
-        return placeholder(value, TOKEN, "<token>", path);
-      case "createdAt":
-      case "updatedAt":
-        return placeholder(value, API_TIMESTAMP, "<timestamp>", path);
-      case "timestamp":
-        return placeholder(value, ERROR_TIMESTAMP, "<timestamp>", path);
-      case "id":
-        return placeholder(value, UUID, "<id>", path);
-      case "path":
-        // the request path of the default Spring Boot error body; ids in it change per run
-        return value.isString()
-            ? StringNode.valueOf(UUID_IN_TEXT.matcher(value.stringValue()).replaceAll("<id>"))
-            : null;
-      case "cursor":
-        return value.isObject()
-            ? restCursor(value, path)
-            : placeholder(value, CURSOR, "<cursor>", path);
-      case "startCursor":
-      case "endCursor":
-        return placeholder(value, CURSOR, "<cursor>", path);
-      case "tags":
-      case "tagList":
-        return sorted(value, path);
-      case "comments":
+    return switch (name) {
+      case "token" -> placeholder(value, TOKEN, "<token>", path);
+      case "createdAt", "updatedAt" -> placeholder(value, API_TIMESTAMP, "<timestamp>", path);
+      case "timestamp" -> placeholder(value, ERROR_TIMESTAMP, "<timestamp>", path);
+      case "id" -> placeholder(value, UUID, "<id>", path);
+      // the request path of the default Spring Boot error body; ids in it change per run
+      case "path" ->
+          value.isString()
+              ? StringNode.valueOf(UUID_IN_TEXT.matcher(value.stringValue()).replaceAll("<id>"))
+              : null;
+      case "cursor" ->
+          value.isObject() ? restCursor(value, path) : placeholder(value, CURSOR, "<cursor>", path);
+      case "startCursor", "endCursor" -> placeholder(value, CURSOR, "<cursor>", path);
+      case "tags", "tagList" -> sorted(value, path);
+      case "comments" -> {
         // REST: an array without ORDER BY (CommentReadService.findByArticleId); its items are
         // normalized first, then sorted. GraphQL: a CommentsConnection object, walked as usual.
         if (!value.isArray()) {
-          return null;
+          yield null;
         }
         normalize(value, path);
-        return sorted(value, path);
-      default:
-        return null;
-    }
+        yield sorted(value, path);
+      }
+      default -> null;
+    };
   }
 
   private static JsonNode placeholder(

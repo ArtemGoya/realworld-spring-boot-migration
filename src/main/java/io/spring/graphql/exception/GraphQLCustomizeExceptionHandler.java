@@ -19,7 +19,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
-import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -31,42 +30,44 @@ public class GraphQLCustomizeExceptionHandler implements DataFetcherExceptionHan
   @Override
   public CompletableFuture<DataFetcherExceptionHandlerResult> handleException(
       DataFetcherExceptionHandlerParameters handlerParameters) {
-    if (handlerParameters.getException() instanceof InvalidAuthenticationException) {
-      GraphQLError graphqlError =
-          TypedGraphQLError.newBuilder()
-              .errorType(ErrorType.UNAUTHENTICATED)
-              .message(handlerParameters.getException().getMessage())
-              .path(handlerParameters.getPath())
-              .build();
-      return CompletableFuture.completedFuture(
-          DataFetcherExceptionHandlerResult.newResult().error(graphqlError).build());
-    } else if (handlerParameters.getException() instanceof ConstraintViolationException) {
-      List<FieldErrorResource> errors = new ArrayList<>();
-      for (ConstraintViolation<?> violation :
-          ((ConstraintViolationException) handlerParameters.getException())
-              .getConstraintViolations()) {
-        FieldErrorResource fieldErrorResource =
-            new FieldErrorResource(
-                violation.getRootBeanClass().getName(),
-                getParam(violation.getPropertyPath().toString()),
-                violation
-                    .getConstraintDescriptor()
-                    .getAnnotation()
-                    .annotationType()
-                    .getSimpleName(),
-                violation.getMessage());
-        errors.add(fieldErrorResource);
+    switch (handlerParameters.getException()) {
+      case InvalidAuthenticationException iae -> {
+        GraphQLError graphqlError =
+            TypedGraphQLError.newBuilder()
+                .errorType(ErrorType.UNAUTHENTICATED)
+                .message(iae.getMessage())
+                .path(handlerParameters.getPath())
+                .build();
+        return CompletableFuture.completedFuture(
+            DataFetcherExceptionHandlerResult.newResult().error(graphqlError).build());
       }
-      GraphQLError graphqlError =
-          TypedGraphQLError.newBadRequestBuilder()
-              .message(handlerParameters.getException().getMessage())
-              .path(handlerParameters.getPath())
-              .extensions(errorsToMap(errors))
-              .build();
-      return CompletableFuture.completedFuture(
-          DataFetcherExceptionHandlerResult.newResult().error(graphqlError).build());
-    } else {
-      return defaultHandler.handleException(handlerParameters);
+      case ConstraintViolationException cve -> {
+        List<FieldErrorResource> errors = new ArrayList<>();
+        for (ConstraintViolation<?> violation : cve.getConstraintViolations()) {
+          FieldErrorResource fieldErrorResource =
+              new FieldErrorResource(
+                  violation.getRootBeanClass().getName(),
+                  getParam(violation.getPropertyPath().toString()),
+                  violation
+                      .getConstraintDescriptor()
+                      .getAnnotation()
+                      .annotationType()
+                      .getSimpleName(),
+                  violation.getMessage());
+          errors.add(fieldErrorResource);
+        }
+        GraphQLError graphqlError =
+            TypedGraphQLError.newBadRequestBuilder()
+                .message(cve.getMessage())
+                .path(handlerParameters.getPath())
+                .extensions(errorsToMap(errors))
+                .build();
+        return CompletableFuture.completedFuture(
+            DataFetcherExceptionHandlerResult.newResult().error(graphqlError).build());
+      }
+      default -> {
+        return defaultHandler.handleException(handlerParameters);
+      }
     }
   }
 
@@ -91,7 +92,7 @@ public class GraphQLCustomizeExceptionHandler implements DataFetcherExceptionHan
     List<ErrorItem> errorItems =
         errorMap.entrySet().stream()
             .map(kv -> ErrorItem.newBuilder().key(kv.getKey()).value(kv.getValue()).build())
-            .collect(Collectors.toList());
+            .toList();
     return Error.newBuilder().message("BAD_REQUEST").errors(errorItems).build();
   }
 

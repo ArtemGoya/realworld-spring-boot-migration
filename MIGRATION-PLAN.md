@@ -533,13 +533,39 @@ module.
 
 ### M4: modern Java syntax (`modernize/modern-java`)
 
-- [ ] OpenRewrite recipes of `rewrite-migrate-java` checked first; if used, one recipe per commit, the result reviewed
-- [ ] Pattern matching for `instanceof`, switch expressions and text blocks where they make the code clearer; no
-      rewrite for its own sake
-- [ ] `Map.of`/`List.of` instead of double-brace initialization (e.g. the anonymous `HashMap` in
-      `CommentDatafetcher`)
-- [ ] `Collectors.toList()` → `Stream.toList()` only where no caller changes the list (`Stream.toList()` returns an
-      unmodifiable list)
+- [x] OpenRewrite recipes checked first: `UseMapOf`, `ReplaceStreamCollectWithToList`, `UseTextBlocks`,
+      `SwitchCaseReturnsToSwitchExpression` (`rewrite-migrate-java` 3.41.0) and `InstanceOfPatternMatch`
+      (`rewrite-static-analysis`, a dependency of it) are on the classpath of `migration/rewrite.gradle`. One recipe
+      per commit, the result reviewed, `spotlessApply` in its own commit
+- [x] `Map.of` instead of double-brace initialization (`UseMapOf`): 14 places in `src/main` (the `*Api` controllers,
+      `CustomizeExceptionHandler`, the `localContext` of `ArticleDatafetcher` and `CommentDatafetcher`) and the API
+      tests. `Map.of` rejects `null` and is unmodifiable: every map in `src/main` has one key and a non-null value, so
+      the JSON stays the same. Each anonymous `HashMap` subclass, which also held a reference to its controller, goes.
+      The recipe left the `HashMap` return types (fixed by hand) and also rewrote the plain `put` calls of
+      `ContractTestBase` (left out: not double-brace, and its builders must accept `null`)
+- [x] `Collectors.toList()` → `Stream.toList()` (`ReplaceStreamCollectWithToList` with `convertToList: true`, set in a
+      local `rewrite.yml` that is not committed, since `-Drewrite.activeRecipe` takes no options): 15 places in
+      `src/main`, 1 in the tests. `Stream.toList()` returns an unmodifiable list; checked that no caller changes one
+      (the `remove` and `Collections.reverse` in the query services work on lists from MyBatis)
+- [x] `GraphQLCustomizeExceptionHandler`: the `instanceof` chain with a cast replaced by hand with a `switch` with type
+      patterns ([JEP 441](https://openjdk.org/jeps/441)), the only place in `src/main` where a pattern makes the code
+      clearer; GraphQL errors unchanged in the contract tests. No `case null`: `getException()` is non-null
+      (`@NullMarked` in graphql-java 26)
+- [x] `!isPresent()` → `isEmpty()` (`OptionalNotPresentToIsEmpty`): 4 places in `src/main` (the 3 duplicate
+      validators and `MyBatisUserRepository`)
+- [x] `Optional.get()` without a check → `orElseThrow()` by hand: 12 places in the `*Api` controllers and
+      `RelationMutation`. `orElseThrow()` without an argument throws the same `NoSuchElementException`, so the
+      behaviour stays the same and the code says that a missing value is an error. A meaningful exception (e.g.
+      `ResourceNotFoundException`, 404 instead of 500) would change the API and belongs to M6. The `get()` calls
+      after `isPresent()` (`ProfileApi`, `UsersApi`, `UserMutation`) stay
+- [x] Optional, test code only: a switch expression in `ContractNormalizer` (by hand:
+      `SwitchCaseReturnsToSwitchExpression` makes no change, because the `"comments"` case has more than a `return`)
+      and text blocks for the multi-line JSON literals in `ContractNormalizerTest` (`UseTextBlocks`, its line
+      continuations removed by hand, since the test parses the JSON); the one-line literals stay
+- [x] Not done: text blocks for the GraphQL queries of the contract tests. 7 golden files of GraphQL errors hold the
+      `locations` (line, column) of the query, so other whitespace or line breaks would change them. Also not done:
+      `Arrays.asList` → `List.of` in the tests (50 calls in 19 files, no gain in clarity, and `List.of` rejects
+      `null`, so every place would need a check)
 
 ### Optional
 
