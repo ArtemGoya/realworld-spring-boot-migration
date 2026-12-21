@@ -25,16 +25,20 @@ class ContractNormalizerTest {
   void should_replace_volatile_values_with_placeholders() throws Exception {
     JsonNode actual =
         normalize(
-            "{\"user\": {\"token\": \"aGVhZA.Ym9keQ.c2ln\"},"
-                + " \"article\": {\"id\": \"0b6e0c9a-6f0e-4e3a-9a3e-6c1b2f7a1d2e\","
-                + " \"createdAt\": \"2026-12-12T10:15:30.123Z\", \"updatedAt\": null},"
-                + " \"edges\": [{\"cursor\": \"1765534530123\"}]}");
+            """
+            {"user": {"token": "aGVhZA.Ym9keQ.c2ln"},
+             "article": {"id": "0b6e0c9a-6f0e-4e3a-9a3e-6c1b2f7a1d2e",
+             "createdAt": "2026-12-12T10:15:30.123Z", "updatedAt": null},
+             "edges": [{"cursor": "1765534530123"}]}
+            """);
 
     assertEquals(
         json(
-            "{\"user\": {\"token\": \"<token>\"},"
-                + " \"article\": {\"id\": \"<id>\", \"createdAt\": \"<timestamp>\","
-                + " \"updatedAt\": null}, \"edges\": [{\"cursor\": \"<cursor>\"}]}"),
+            """
+            {"user": {"token": "<token>"},
+             "article": {"id": "<id>", "createdAt": "<timestamp>",
+             "updatedAt": null}, "edges": [{"cursor": "<cursor>"}]}
+            """),
         actual);
   }
 
@@ -78,22 +82,30 @@ class ContractNormalizerTest {
   void should_normalize_and_sort_rest_comments_but_walk_graphql_comments() throws Exception {
     JsonNode rest =
         normalize(
-            "{\"comments\": [{\"id\": \"0b6e0c9a-6f0e-4e3a-9a3e-6c1b2f7a1d2e\", \"body\": \"b\"},"
-                + " {\"id\": \"1c7f1d0b-7a1f-4f4b-8b4f-7d2c3a8b2e3f\", \"body\": \"a\"}]}");
+            """
+            {"comments": [{"id": "0b6e0c9a-6f0e-4e3a-9a3e-6c1b2f7a1d2e", "body": "b"},
+             {"id": "1c7f1d0b-7a1f-4f4b-8b4f-7d2c3a8b2e3f", "body": "a"}]}
+            """);
     JsonNode graphql =
         normalize(
-            "{\"comments\": {\"edges\": [{\"cursor\": \"2\", \"node\": {\"body\": \"b\"}},"
-                + " {\"cursor\": \"1\", \"node\": {\"body\": \"a\"}}]}}");
+            """
+            {"comments": {"edges": [{"cursor": "2", "node": {"body": "b"}},
+             {"cursor": "1", "node": {"body": "a"}}]}}
+            """);
 
     assertEquals(
         json(
-            "{\"comments\": [{\"id\": \"<id>\", \"body\": \"a\"},"
-                + " {\"id\": \"<id>\", \"body\": \"b\"}]}"),
+            """
+            {"comments": [{"id": "<id>", "body": "a"},
+             {"id": "<id>", "body": "b"}]}
+            """),
         rest);
     assertEquals(
         json(
-            "{\"comments\": {\"edges\": [{\"cursor\": \"<cursor>\", \"node\": {\"body\": \"b\"}},"
-                + " {\"cursor\": \"<cursor>\", \"node\": {\"body\": \"a\"}}]}}"),
+            """
+            {"comments": {"edges": [{"cursor": "<cursor>", "node": {"body": "b"}},
+             {"cursor": "<cursor>", "node": {"body": "a"}}]}}
+            """),
         graphql);
   }
 
