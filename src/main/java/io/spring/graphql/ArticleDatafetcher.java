@@ -308,8 +308,7 @@ public class ArticleDatafetcher {
             .orElseThrow(ResourceNotFoundException::new);
     Article articleResult = buildArticleResult(articleData);
     return DataFetcherResult.<Article>newResult()
-        .localContext(
-            Map.of(articleData.getSlug(), articleData))
+        .localContext(Map.of(articleData.getSlug(), articleData))
         .data(articleResult)
         .build();
   }
@@ -325,8 +324,7 @@ public class ArticleDatafetcher {
             .orElseThrow(ResourceNotFoundException::new);
     Article articleResult = buildArticleResult(articleData);
     return DataFetcherResult.<Article>newResult()
-        .localContext(
-            Map.of(articleData.getSlug(), articleData))
+        .localContext(Map.of(articleData.getSlug(), articleData))
         .data(articleResult)
         .build();
   }
@@ -338,8 +336,7 @@ public class ArticleDatafetcher {
         articleQueryService.findBySlug(slug, current).orElseThrow(ResourceNotFoundException::new);
     Article articleResult = buildArticleResult(articleData);
     return DataFetcherResult.<Article>newResult()
-        .localContext(
-            Map.of(articleData.getSlug(), articleData))
+        .localContext(Map.of(articleData.getSlug(), articleData))
         .data(articleResult)
         .build();
   }

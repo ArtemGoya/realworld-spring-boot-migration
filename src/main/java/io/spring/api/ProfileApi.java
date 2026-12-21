@@ -68,7 +68,6 @@ public class ProfileApi {
   }
 
   private ResponseEntity profileResponse(ProfileData profile) {
-    return ResponseEntity.ok(
-        Map.of("profile", profile));
+    return ResponseEntity.ok(Map.of("profile", profile));
   }
 }

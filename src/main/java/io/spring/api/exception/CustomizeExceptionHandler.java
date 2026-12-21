@@ -50,9 +50,7 @@ public class CustomizeExceptionHandler extends ResponseEntityExceptionHandler {
   @ExceptionHandler(InvalidAuthenticationException.class)
   public ResponseEntity<Object> handleInvalidAuthentication(
       InvalidAuthenticationException e, WebRequest request) {
-    return ResponseEntity.status(UNPROCESSABLE_CONTENT)
-        .body(
-        Map.of("message", e.getMessage()));
+    return ResponseEntity.status(UNPROCESSABLE_CONTENT).body(Map.of("message", e.getMessage()));
   }
 
   @Override

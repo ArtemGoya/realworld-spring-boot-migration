@@ -88,10 +88,12 @@ public class CurrentUserApiTest extends TestWithCurrentUser {
     String newUsername = "newusernamee";
 
     Map<String, Object> param =
-        Map.of("user", Map.of(
-            "email", newEmail,
-            "bio", newBio,
-            "username", newUsername));
+        Map.of(
+            "user",
+            Map.of(
+                "email", newEmail,
+                "bio", newBio,
+                "username", newUsername));
 
     when(userRepository.findByUsername(eq(newUsername))).thenReturn(Optional.empty());
     when(userRepository.findByEmail(eq(newEmail))).thenReturn(Optional.empty());
@@ -136,18 +138,19 @@ public class CurrentUserApiTest extends TestWithCurrentUser {
 
   private Map<String, Object> prepareUpdateParam(
       final String newEmail, final String newBio, final String newUsername) {
-    return Map.of("user", Map.of(
-        "email", newEmail,
-        "bio", newBio,
-        "username", newUsername));
+    return Map.of(
+        "user",
+        Map.of(
+            "email", newEmail,
+            "bio", newBio,
+            "username", newUsername));
   }
 
   @Test
   public void should_get_401_if_not_login() throws Exception {
     given()
         .contentType("application/json")
-        .body(
-            Map.of("user", Map.of()))
+        .body(Map.of("user", Map.of()))
         .when()
         .put("/user")
         .then()

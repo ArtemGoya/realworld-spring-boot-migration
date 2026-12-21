@@ -154,10 +154,12 @@ public class ArticlesApiTest extends TestWithCurrentUser {
 
   private Map<String, Object> prepareParam(
       final String title, final String description, final String body, final List<String> tagList) {
-    return Map.of("article", Map.of(
-        "title", title,
-        "description", description,
-        "body", body,
-        "tagList", tagList));
+    return Map.of(
+        "article",
+        Map.of(
+            "title", title,
+            "description", description,
+            "body", body,
+            "tagList", tagList));
   }
 }

@@ -37,8 +37,7 @@ public class CommentDatafetcher {
     Comment commentResult = buildCommentResult(comment);
     return DataFetcherResult.<Comment>newResult()
         .data(commentResult)
-        .localContext(
-            Map.of(comment.getId(), comment))
+        .localContext(Map.of(comment.getId(), comment))
         .build();
   }
 

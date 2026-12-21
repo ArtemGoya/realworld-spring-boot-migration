@@ -207,9 +207,11 @@ public class ArticleApiTest extends TestWithCurrentUser {
 
   private Map<String, Object> prepareUpdateParam(
       final String title, final String body, final String description) {
-    return Map.of("article", Map.of(
-        "title", title,
-        "body", body,
-        "description", description));
+    return Map.of(
+        "article",
+        Map.of(
+            "title", title,
+            "body", body,
+            "description", description));
   }
 }

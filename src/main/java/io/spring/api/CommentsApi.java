@@ -53,8 +53,7 @@ public class CommentsApi {
     Article article =
         articleRepository.findBySlug(slug).orElseThrow(ResourceNotFoundException::new);
     List<CommentData> comments = commentQueryService.findByArticleId(article.getId(), user);
-    return ResponseEntity.ok(
-        Map.of("comments", comments));
+    return ResponseEntity.ok(Map.of("comments", comments));
   }
 
   @RequestMapping(path = "{id}", method = RequestMethod.DELETE)

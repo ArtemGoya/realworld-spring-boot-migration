@@ -63,8 +63,7 @@ public class CommentsApiTest extends TestWithCurrentUser {
 
   @Test
   public void should_create_comment_success() throws Exception {
-    Map<String, Object> param =
-        Map.of("comment", Map.of("body", "comment content"));
+    Map<String, Object> param = Map.of("comment", Map.of("body", "comment content"));
 
     when(commentQueryService.findById(anyString(), eq(user))).thenReturn(Optional.of(commentData));
 
@@ -81,8 +80,7 @@ public class CommentsApiTest extends TestWithCurrentUser {
 
   @Test
   public void should_get_422_with_empty_body() throws Exception {
-    Map<String, Object> param =
-        Map.of("comment", Map.of("body", ""));
+    Map<String, Object> param = Map.of("comment", Map.of("body", ""));
 
     given()
         .contentType("application/json")

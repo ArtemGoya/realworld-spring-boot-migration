@@ -16,7 +16,6 @@ public class TagsApi {
 
   @GetMapping
   public ResponseEntity getTags() {
-    return ResponseEntity.ok(
-        Map.of("tags", tagsQueryService.allTags()));
+    return ResponseEntity.ok(Map.of("tags", tagsQueryService.allTags()));
   }
 }

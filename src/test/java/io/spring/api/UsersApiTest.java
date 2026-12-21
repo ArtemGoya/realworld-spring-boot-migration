@@ -171,12 +171,13 @@ public class UsersApiTest {
         .body("errors.email[0]", equalTo("duplicated email"));
   }
 
-  private Map<String, Object> prepareRegisterParameter(
-      final String email, final String username) {
-    return Map.of("user", Map.of(
-        "email", email,
-        "password", "johnnyjacob",
-        "username", username));
+  private Map<String, Object> prepareRegisterParameter(final String email, final String username) {
+    return Map.of(
+        "user",
+        Map.of(
+            "email", email,
+            "password", "johnnyjacob",
+            "username", username));
   }
 
   @Test
@@ -194,9 +195,11 @@ public class UsersApiTest {
     when(jwtService.toToken(any())).thenReturn("123");
 
     Map<String, Object> param =
-        Map.of("user", Map.of(
-            "email", email,
-            "password", password));
+        Map.of(
+            "user",
+            Map.of(
+                "email", email,
+                "password", password));
 
     given()
         .contentType("application/json")
@@ -225,10 +228,7 @@ public class UsersApiTest {
     when(userRepository.findByEmail(eq(email))).thenReturn(Optional.of(user));
     when(userReadService.findByUsername(eq(username))).thenReturn(userData);
 
-    Map<String, Object> param =
-        Map.of("user", Map.of(
-            "email", email,
-            "password", "123123"));
+    Map<String, Object> param = Map.of("user", Map.of("email", email, "password", "123123"));
 
     given()
         .contentType("application/json")

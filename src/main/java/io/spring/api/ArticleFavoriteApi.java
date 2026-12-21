@@ -50,9 +50,7 @@ public class ArticleFavoriteApi {
     return responseArticleData(articleQueryService.findBySlug(slug, user).get());
   }
 
-  private ResponseEntity<Map<String, Object>> responseArticleData(
-      final ArticleData articleData) {
-    return ResponseEntity.ok(
-        Map.of("article", articleData));
+  private ResponseEntity<Map<String, Object>> responseArticleData(final ArticleData articleData) {
+    return ResponseEntity.ok(Map.of("article", articleData));
   }
 }
