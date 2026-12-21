@@ -64,7 +64,7 @@ Package root `io.spring`, layered DDD-style with CQRS (separate write and read m
 
 - `core` — domain entities (`Article`, `User`, `Comment`, `ArticleFavorite`, `FollowRelation`) and repository **interfaces**, plus `JwtService` interface and `AuthorizationService` (static ownership checks like `canWriteArticle`).
 - `application` — the use-case layer.
-  - **Write side**: command services (`article/ArticleCommandService`, `user/UserService`) taking `*Param` objects validated with custom Bean Validation constraints (`DuplicatedArticleConstraint`, `DuplicatedEmailConstraint`, …).
+  - **Write side**: command services (`article/ArticleCommandService`, `user/UserService`) taking `*Param` records validated with custom Bean Validation constraints (`DuplicatedArticleConstraint`, `DuplicatedEmailConstraint`, …).
   - **Read side**: `*QueryService` classes return DTOs from `application/data` (`ArticleData`, `ProfileData`, …), assembled from MyBatis read services and enriched per current user (`fillExtraInfo`: favorited/following flags). Two pagination styles: offset (`Page`, used by REST) and cursor (`CursorPageParameter`/`CursorPager`, used by GraphQL).
 - `infrastructure`
   - `repository/MyBatis*Repository` implement the `core` repository interfaces on top of `mybatis/mapper/*Mapper` (write model).

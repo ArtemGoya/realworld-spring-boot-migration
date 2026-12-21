@@ -1052,6 +1052,63 @@ Branch `modernize/java-time`, started 2026-12-20, closed 2026-12-21, pull reques
   change, ran the checks and wrote the documentation on my request.
 - Time spent: about 2 h.
 
+#### M3: records for request params
+
+Branch `modernize/records`, started 2026-12-21, closed 2026-12-21, pull request #18.
+
+**Before the change**
+
+- Goal: the request params (`*Param`) as records instead of Lombok classes, with `@JsonRootName`, Bean Validation and
+  the custom constraints on the record components; read DTOs mapped by MyBatis through setters stay classes. Tests
+  before: 161.
+- Expected: no API change, validation errors (422) unchanged.
+- OpenRewrite `LombokValueToRecord` (`rewrite-migrate-java` 3.41.0) checked in a dry run: it converts only classes
+  with `@Value`, and none of the `*Param` classes has it. The only class it converts is the read DTO
+  `ArticleFavoriteCount`, which MyBatis builds through `<constructor>` (`TransferData.xml`), so it was used for that
+  class, in its own commit, followed by `spotlessApply`.
+
+**After the change**
+
+- Problems: none.
+- Changes without problems:
+  - `ArticleFavoriteCount` converted by the recipe (`@Value` → record, `getId()`/`getCount()` → `id()`/`count()` in
+    `ArticleQueryService`); the order of the components matches the `<idArg>` and `<arg>` of the result map, so the
+    XML is unchanged.
+  - 6 request params as records: `NewArticleParam`, `UpdateArticleParam`, `RegisterParam`, `UpdateUserParam`, and the
+    package-private `LoginParam` and `NewCommentParam` in `UsersApi` and `CommentsApi`. Callers use the record
+    accessors. Constraints on a record component reach the field, which Hibernate Validator reads; the accessor
+    `title()` is not a getter for it, so each error is reported once, under the same field name.
+  - Default values: `UpdateArticleParam` and `UpdateUserParam` defaulted to `""`, a record component of a field
+    missing from the JSON is `null`. Same behaviour: `Article.update` and `User.update` skip a field when
+    `Util.isEmpty` (`null` or `""`), `findByEmail(null)` matches no row (`email = NULL` in SQL), so `UpdateUserValidator`
+    accepts it, and `@Email` accepts `null`. GraphQL `updateUser` already passed `null` for every missing field.
+  - `@Builder` kept on `NewArticleParam` and `UpdateUserParam` (used by the GraphQL mutations; Lombok supports it on
+    records, but not `@Builder.Default`, which was removed).
+  - `UpdateArticleParam` takes `(title, description, body)`, the order of `NewArticleParam` and `Article.update`;
+    `ArticleMutation` builds it by position and was changed with it.
+- API changes: none (`git diff main -- src/test/resources/contract/` empty).
+- Found on the way: GraphQL `update_article` in the contract tests sends the same value as `description` and
+  `body`, so swapped arguments would pass; added to the backlog.
+- Quick runtime check (Temurin 25.0.5.1):
+  - Tests: 161 → 161 / 0 skipped.
+  - Coverage: lines 92.7 → 92.8 % (1113 of 1200, computed from Missed/Lines in the Total row), instructions 92 %
+    (4426 of 4763).
+  - Jar: 58.8 MiB, unchanged.
+  - Startup log: no WARN. On a fresh database: the 422 errors of registration, login, comments, `PUT /user` and new
+    articles (with the custom constraints) unchanged; `PUT /user` and `PUT /articles/{slug}` with one field change
+    only that field; GraphQL `updateArticle` with a different `description` and `body` changes the right field;
+    `favoritesCount` in the article list.
+  - Image: not built; the change does not touch it beyond the jar.
+- Debts: none.
+- Where Claude was wrong: the plan listed 4 params (there are 6) and said that tests use their builders (only the
+  GraphQL mutations do), and it expected `LombokValueToRecord` to struggle with `@Getter` and `@Builder`; it does not
+  touch classes without `@Value` at all. Corrected in the plan before any code.
+- Division of work: Claude checked the recipe in a dry run, found the two package-private params and
+  `ArticleFavoriteCount`, and asked why `""` → `null` keeps the behaviour; I answered it. I ran the recipe, converted
+  the 6 params and changed the order of `UpdateArticleParam`. Claude reviewed every change, ran the checks and wrote
+  the documentation on my request.
+- Time spent: about 1 h.
+
 ## Accepted API changes
 
 Every changed golden file of the contract tests, with the step, the reason and the date of the approval.
@@ -1100,6 +1157,10 @@ files change and the change goes to "Accepted API changes".
   `ArticleReadService.xml` pages by `created_at`; harmless only while `updated_at` never changes, so fixing the update
   alone would make the cursor skip or repeat edited articles. Both in one change: `updated_at` in the `<update>`, the
   cursor from `createdAt`. API change (`updatedAt` after an edit); found in M2.
+- Different values for fields of the same type in the input of the contract tests: GraphQL `update_article` sends
+  `"updated"` as both `description` and `body`, so swapped arguments in `ArticleMutation` (it builds
+  `UpdateArticleParam` by position) give the same response and no test fails. The golden file
+  `graphql/articles/update-article` changes with the input, so not done in M3. Found in M3.
 - Contract tests independent of the test order: run on their own they fail, because the static
   `ResourcePatternResolver` of `MybatisProperties` keeps the class loader of the first stopped Tomcat (step 07,
   "After the change"). Options: one shared context for all contract test classes, a test that loads the class first,
