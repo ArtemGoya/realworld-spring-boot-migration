@@ -33,6 +33,32 @@ configurations {
     mockitoAgent
 }
 
+testing {
+    suites {
+        // Smoke test of the container image built by bootBuildImage: needs Docker, so not part of check
+        imageTest(JvmTestSuite) {
+            // Without a version Gradle declares its own JUnit version, which would win over the Boot BOM
+            useJUnitJupiter(dependencyManagement.importedProperties['junit-jupiter.version'])
+            dependencies {
+                implementation 'org.testcontainers:testcontainers-junit-jupiter'
+                implementation 'io.rest-assured:rest-assured:6.3.0'
+            }
+            targets {
+                all {
+                    testTask.configure {
+                        dependsOn tasks.named('bootBuildImage')
+                        // Resolved when the task runs, so the test uses the image bootBuildImage has just built
+                        def imageName = tasks.named('bootBuildImage').flatMap { it.imageName }
+                        jvmArgumentProviders.add({ ["-Dimage.name=${imageName.get()}".toString()] } as CommandLineArgumentProvider)
+                        // The image is rebuilt on every run, so the test must not be skipped as up to date
+                        outputs.upToDateWhen { false }
+                    }
+                }
+            }
+        }
+    }
+}
+
 dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-webmvc'
     implementation 'org.springframework.boot:spring-boot-starter-validation'

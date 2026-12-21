@@ -1176,6 +1176,54 @@ Branch `modernize/modern-java`, started 2026-12-21, closed 2026-12-21, pull requ
   switch expression. Claude reviewed every change, ran the checks and wrote the documentation on my request.
 - Time spent: about 2 h.
 
+#### M7: container image in CI
+
+Branch `modernize/image-test`, started 2026-12-21, closed 2026-12-22, pull request #20.
+
+**Before the change**
+
+- Goal: CI checks the image itself, not only the jar: a smoke test of the image built by `bootBuildImage`, in a
+  separate Gradle task and CI job, so `./gradlew clean test` still needs no Docker. Tests before: 161.
+- Expected: no change of the application, the image or the API.
+- The image is still built with `bootBuildImage`. A `Dockerfile` next to it stays optional, after this item.
+
+**After the change**
+
+- Problems:
+  - **The test got the provider instead of the image name.** `systemProperty 'image.name', <Provider>` passes the
+    provider's `toString()` (`flatmap(provider(task 'bootBuildImage', ...))`), which Docker rejects as an
+    `invalid reference format`. Fixed with a `CommandLineArgumentProvider` that reads the name when the task runs,
+    as `MockitoAgentProvider` does for the test task.
+  - **Gradle's JUnit version over the BOM.** `useJUnitJupiter()` without a version declares JUnit Jupiter 5.12.2,
+    and a declared version wins over the dependency management, while the launcher came from the BOM (6.1.3). The
+    version is read from the BOM with `dependencyManagement.importedProperties['junit-jupiter.version']`. The same
+    rule kept `sqlite-jdbc` on 3.36.0.3 until M1.
+- Changes without problems:
+  - `imageTest` suite (JVM Test Suite plugin, `src/imageTest/java`): Testcontainers 2.0.5 from the Boot BOM and
+    REST Assured; depends on `bootBuildImage`, never up to date (the image is rebuilt on every run), not part of
+    `check`.
+  - `ImageSmokeTest`: one `GenericContainer` per class with `SPRING_DATASOURCE_URL=jdbc:sqlite:/tmp/dev.db`, as in
+    the README; `GET /tags`, register and `GET /user` with the token, a GraphQL query, and a startup log without
+    `WARNING: ` or `WARN` lines, which checks the JEP 472 flag of step 09 on every run. Request bodies are JSON text:
+    the suite has no JSON mapper.
+  - CI: job `image-test` (`needs: build`, Gradle cache) running `./gradlew imageTest`; required status check of
+    `main`.
+- API changes: none (`git diff main -- src/test/resources/contract/` empty).
+- Checks (Temurin 25.0.5.1):
+  - Tests: 161 → 161 / 0 skipped in `test`; 4 / 0 in `imageTest`, locally (Docker Desktop, Engine 29.10.1) and in
+    CI.
+  - Startup log of the container: no WARN, no native access warning.
+  - Jar and image: unchanged; the image is now built and started on every CI run.
+- Debts: none.
+- Where Claude was wrong: it expected `systemProperty` to resolve a provider when the task runs, and passed a `Map`
+  as a request body without a JSON mapper on the classpath of the suite; both found by the first run of the test. It
+  also took for granted that `build` was a required status check of `main`, without checking.
+- Division of work: I chose Testcontainers over a script and the place of the test (own task, not in `test`),
+  started the suite, wrote the CI job and made `image-test` a required check. Claude wrote the suite and the test on
+  my request, found the JUnit version conflict, fixed the provider, ran the checks, reviewed the CI job and wrote the
+  documentation on my request.
+- Time spent: about 2 h.
+
 ## Accepted API changes
 
 Every changed golden file of the contract tests, with the step, the reason and the date of the approval.
@@ -1239,7 +1287,7 @@ files change and the change goes to "Accepted API changes".
   `GraphQLCustomizeExceptionHandler` none (add `.location(handlerParameters.getSourceLocation())` there). API change;
   found in step 05, revisit after the switch to Spring for GraphQL.
 - Container image in CI: `bootBuildImage`, start the container and a smoke test; later the contract tests against the
-  container. Found in step 05.
+  container. Found in step 05. **Done in M7** (the smoke test; the contract tests against the container not done).
 - Multi-stage `Dockerfile` instead of (or next to) `bootBuildImage`, the more common way to build images; image size
   measured before and after on the same base image. Not compared in step 10: the method of measuring is fixed since
   step 00, and the size of an image depends mostly on its base image and JRE, not on the migration. Found in step 10.

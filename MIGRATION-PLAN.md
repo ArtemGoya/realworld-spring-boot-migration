@@ -567,6 +567,41 @@ module.
       `Arrays.asList` → `List.of` in the tests (50 calls in 19 files, no gain in clarity, and `List.of` rejects
       `null`, so every place would need a check)
 
+### M7: container image in CI (`modernize/image-test`)
+
+The only optional item taken up (M5, M6 and M8 stay below).
+
+- [x] An `imageTest` suite of the [JVM Test Suite plugin](https://docs.gradle.org/current/userguide/jvm_test_suite_plugin.html)
+      (`src/imageTest/java`) with its own dependencies: `testcontainers-junit-jupiter` (Testcontainers 2.0.5 from the
+      Boot BOM; modules renamed in 2.0) and `rest-assured`. JUnit in the version of the Boot BOM
+      (`dependencyManagement.importedProperties`): without a version `useJUnitJupiter()` declares Gradle's own, which
+      wins over the BOM. The `imageTest` task depends on `bootBuildImage`, gets the image name from
+      `bootBuildImage.imageName` when it runs (a `CommandLineArgumentProvider`: `systemProperty` passes a provider's
+      `toString()`) and is never up to date, since the image is rebuilt on every run. It is not attached to `check`, so
+      `./gradlew clean test` and `check` still need no Docker
+- [x] A smoke test with a Testcontainers `GenericContainer` on that image, started with
+      `SPRING_DATASOURCE_URL=jdbc:sqlite:/tmp/dev.db` as in the README (the default file is not writable for the
+      non-root user of the image) and waiting for `GET /tags`:
+      - `GET /tags` → 200: Flyway, SQLite and its native library work in the image
+      - register → 201, then `GET /user` with the token → 200: writes to the database, JWT, the security filter
+      - `POST /graphql` with `{ tags }` → 200: the DGS adapter
+      - the container log has `Started RealWorldApplication` and no `WARNING: A restricted method` or `WARN` lines:
+        the JEP 472 flag of step 09, checked by hand until now, checked by the test. Any other warning is narrowed
+        down and explained, not silenced (none found)
+      - request bodies as JSON text: the suite has no JSON mapper for REST Assured to serialize a `Map`
+- [x] CI: a second job `image-test` in `.github/workflows/gradle.yml` (`needs: build`, `ubuntu-latest`, which has
+      Docker, JDK 25, Gradle cache) running `./gradlew imageTest`. The Paketo builder is pulled on every run; caching
+      it is out of scope. `image-test` is a required status check of `main`
+- [x] Checked: `./gradlew clean test spotlessCheck` green without Docker with the same test count (161);
+      `./gradlew imageTest` green locally (Docker Desktop, 4 tests) and in CI; no golden file changed
+- [ ] Optional, only after the above is green in CI (own commit or pull request `modernize/dockerfile`): a multi-stage
+      `Dockerfile` next to `bootBuildImage`, not instead of it, layered with `java -Djarmode=tools extract`
+      ([Spring Boot: Dockerfiles](https://docs.spring.io/spring-boot/reference/packaging/container-images/dockerfiles.html)),
+      a non-root user, `--enable-native-access=ALL-UNNAMED` in the entry point and a writable database directory.
+      The same smoke test runs on both images (a second task with the other image name, a parallel CI job). A short
+      comparison (image size, build time in CI, what each way leaves to maintain) and the choice of the image the
+      README documents go to Key decisions in `MIGRATION.md`
+
 ### Optional
 
 - [ ] **M5: JVM options:** AOT cache ([JEP 483](https://openjdk.org/jeps/483), [514](https://openjdk.org/jeps/514),
@@ -575,10 +610,6 @@ module.
       into the jar manifest, so the effect applies to the image and the documented command, not to a plain `java -jar`
 - [ ] **M6: one API bug fix through the contract procedure**, e.g. the `ClassCastException` of GraphQL
       `Comment.article`: the golden file changes and the change is recorded in "Accepted API changes"
-- [ ] **M7: container image in CI:** a separate job that builds the image with `bootBuildImage`, starts it with a
-      writable `SPRING_DATASOURCE_URL` and runs a smoke test. Preferably a [Testcontainers](https://java.testcontainers.org/)
-      `GenericContainer` test in its own task (e.g. `imageTest`), not in `test`, so `./gradlew clean test` still
-      needs no Docker. The contract tests against the container are not part of it
 - [ ] **M8: larger items:** Netflix DGS → Spring for GraphQL (the GraphQL adapter rewritten, about 9 golden files of
       GraphQL errors change, and the GraphQL layer has no tests other than the contract tests); contract tests
       independent of the test order

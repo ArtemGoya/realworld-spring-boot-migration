@@ -25,3 +25,17 @@ jobs:
         cache: gradle
     - name: Test with Gradle
       run: ./gradlew clean test spotlessCheck
+
+  image-test:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+    - name: Set up JDK 25
+      uses: actions/setup-java@v6
+      with:
+        distribution: temurin
+        java-version: '25'
+        cache: gradle
+    - name: Build the image and run the smoke test
+      run: ./gradlew imageTest
