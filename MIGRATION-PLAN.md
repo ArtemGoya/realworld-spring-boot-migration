@@ -571,12 +571,15 @@ module.
 
 The only optional item taken up (M5, M6 and M8 stay below).
 
-- [ ] An `imageTest` suite of the [JVM Test Suite plugin](https://docs.gradle.org/current/userguide/jvm_test_suite_plugin.html)
+- [x] An `imageTest` suite of the [JVM Test Suite plugin](https://docs.gradle.org/current/userguide/jvm_test_suite_plugin.html)
       (`src/imageTest/java`) with its own dependencies: `testcontainers-junit-jupiter` (Testcontainers 2.0.5 from the
-      Boot BOM; modules renamed in 2.0) and `rest-assured`. The `imageTest` task depends on `bootBuildImage` and gets
-      the image name from `bootBuildImage.imageName` as a system property. It is not attached to `check`, so
+      Boot BOM; modules renamed in 2.0) and `rest-assured`. JUnit in the version of the Boot BOM
+      (`dependencyManagement.importedProperties`): without a version `useJUnitJupiter()` declares Gradle's own, which
+      wins over the BOM. The `imageTest` task depends on `bootBuildImage`, gets the image name from
+      `bootBuildImage.imageName` when it runs (a `CommandLineArgumentProvider`: `systemProperty` passes a provider's
+      `toString()`) and is never up to date, since the image is rebuilt on every run. It is not attached to `check`, so
       `./gradlew clean test` and `check` still need no Docker
-- [ ] A smoke test with a Testcontainers `GenericContainer` on that image, started with
+- [x] A smoke test with a Testcontainers `GenericContainer` on that image, started with
       `SPRING_DATASOURCE_URL=jdbc:sqlite:/tmp/dev.db` as in the README (the default file is not writable for the
       non-root user of the image) and waiting for `GET /tags`:
       - `GET /tags` → 200: Flyway, SQLite and its native library work in the image
@@ -584,12 +587,13 @@ The only optional item taken up (M5, M6 and M8 stay below).
       - `POST /graphql` with `{ tags }` → 200: the DGS adapter
       - the container log has `Started RealWorldApplication` and no `WARNING: A restricted method` or `WARN` lines:
         the JEP 472 flag of step 09, checked by hand until now, checked by the test. Any other warning is narrowed
-        down and explained, not silenced
-- [ ] CI: a second job `image-test` in `.github/workflows/gradle.yml` (`needs: build`, `ubuntu-latest`, which has
-      Docker, JDK 25) running `./gradlew imageTest`. The Paketo builder is pulled on every run; caching it is out of
-      scope
-- [ ] Checked: `./gradlew clean test spotlessCheck` green without Docker with the same test count (161);
-      `./gradlew imageTest` green locally (Docker Desktop) and in CI; no golden file changed
+        down and explained, not silenced (none found)
+      - request bodies as JSON text: the suite has no JSON mapper for REST Assured to serialize a `Map`
+- [x] CI: a second job `image-test` in `.github/workflows/gradle.yml` (`needs: build`, `ubuntu-latest`, which has
+      Docker, JDK 25, Gradle cache) running `./gradlew imageTest`. The Paketo builder is pulled on every run; caching
+      it is out of scope. `image-test` is a required status check of `main`
+- [x] Checked: `./gradlew clean test spotlessCheck` green without Docker with the same test count (161);
+      `./gradlew imageTest` green locally (Docker Desktop, 4 tests) and in CI; no golden file changed
 - [ ] Optional, only after the above is green in CI (own commit or pull request `modernize/dockerfile`): a multi-stage
       `Dockerfile` next to `bootBuildImage`, not instead of it, layered with `java -Djarmode=tools extract`
       ([Spring Boot: Dockerfiles](https://docs.spring.io/spring-boot/reference/packaging/container-images/dockerfiles.html)),
