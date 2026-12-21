@@ -496,17 +496,20 @@ M2–M8 in `MIGRATION.md` and in the README.
 Joda-Time's own site asks its users to move to `java.time`, and Jackson 3 supports `java.time` without an extra
 module.
 
-- [ ] Checked first whether an OpenRewrite recipe in `rewrite-migrate-java` covers Joda-Time and how much of it; if
+- [x] Checked first whether an OpenRewrite recipe in `rewrite-migrate-java` covers Joda-Time and how much of it; if
       used, one recipe per commit through `migration/rewrite.gradle`, the result reviewed
-- [ ] Domain, DTOs and datafetchers (`Article`, `Comment`, `ArticleData`, `CommentData`, `ArticleDatafetcher`,
+- [x] Domain, DTOs and datafetchers (`Article`, `Comment`, `ArticleData`, `CommentData`, `ArticleDatafetcher`,
       `CommentDatafetcher`, `CommentReadService`, the query services) and the tests that build dates
-- [ ] JSON format of dates unchanged: always 3 fraction digits and `Z` (Joda's `ISODateTimeFormat.dateTime()` in UTC).
-      `Instant.toString()` and the default Jackson format drop trailing zeros (`.500Z` → `.5Z`), so a fixed formatter
-      is needed. The contract tests run several times, because the difference shows only for some milliseconds
-- [ ] MyBatis: `DateTimeHandler` replaced by a `java.time` handler, or by the built-in JSR-310 handlers if they store
+- [x] JSON format of dates unchanged: always 3 fraction digits and `Z` (Joda's `ISODateTimeFormat.dateTime()` in UTC).
+      `Instant.toString()` and the default Jackson format use `DateTimeFormatter.ISO_INSTANT`, which writes 0, 3, 6 or
+      9 fraction digits as needed: a whole second loses the fraction (`...:00Z`), and `Instant.now()` on JDK 25 has
+      microseconds (6 digits). One shared formatter with a fixed `.SSS` in UTC, used by Jackson, the datafetchers and
+      the tests, covered by a unit test with a whole second and a value with microseconds: the contract tests catch
+      a whole second only about once in 1000 dates
+- [x] MyBatis: `DateTimeHandler` replaced by a `java.time` handler, or by the built-in JSR-310 handlers if they store
       and read the same value on SQLite in UTC (checked)
-- [ ] The GraphQL cursor (`DateTimeCursor`) keeps its format
-- [ ] No `org.joda` in `src` and in the runtime classpath; `joda-time` removed from `build.gradle`
+- [x] The GraphQL cursor (`DateTimeCursor`) keeps its format
+- [x] No `org.joda` in `src` and in the runtime classpath; `joda-time` removed from `build.gradle`
 
 ### M3: records for request params (`modernize/records`)
 

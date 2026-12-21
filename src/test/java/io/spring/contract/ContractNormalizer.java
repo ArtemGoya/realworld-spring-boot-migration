@@ -24,7 +24,7 @@ public final class ContractNormalizer {
   static final Pattern TOKEN =
       Pattern.compile("^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$");
 
-  /** Dates of the API: Joda {@code ISODateTimeFormat.dateTime().withZoneUTC()}. */
+  /** Dates of the API: {@code InstantFormatter}, always 3 fraction digits in UTC. */
   static final Pattern API_TIMESTAMP =
       Pattern.compile("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$");
 
