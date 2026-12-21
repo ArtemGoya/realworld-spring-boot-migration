@@ -132,9 +132,7 @@ public class ArticleQueryService {
     Set<String> followingAuthors =
         userRelationshipQueryService.followingAuthors(
             currentUser.getId(),
-            articles.stream()
-                .map(articleData1 -> articleData1.getProfileData().getId())
-                .toList());
+            articles.stream().map(articleData1 -> articleData1.getProfileData().getId()).toList());
     articles.forEach(
         articleData -> {
           if (followingAuthors.contains(articleData.getProfileData().getId())) {
@@ -159,8 +157,7 @@ public class ArticleQueryService {
   private void setIsFavorite(List<ArticleData> articles, User currentUser) {
     Set<String> favoritedArticles =
         articleFavoritesReadService.userFavorites(
-            articles.stream().map(articleData -> articleData.getId()).toList(),
-            currentUser);
+            articles.stream().map(articleData -> articleData.getId()).toList(), currentUser);
 
     articles.forEach(
         articleData -> {

@@ -39,9 +39,7 @@ public class CommentQueryService {
       Set<String> followingAuthors =
           userRelationshipQueryService.followingAuthors(
               user.getId(),
-              comments.stream()
-                  .map(commentData -> commentData.getProfileData().getId())
-                  .toList());
+              comments.stream().map(commentData -> commentData.getProfileData().getId()).toList());
       comments.forEach(
           commentData -> {
             if (followingAuthors.contains(commentData.getProfileData().getId())) {
@@ -62,9 +60,7 @@ public class CommentQueryService {
       Set<String> followingAuthors =
           userRelationshipQueryService.followingAuthors(
               user.getId(),
-              comments.stream()
-                  .map(commentData -> commentData.getProfileData().getId())
-                  .toList());
+              comments.stream().map(commentData -> commentData.getProfileData().getId()).toList());
       comments.forEach(
           commentData -> {
             if (followingAuthors.contains(commentData.getProfileData().getId())) {
