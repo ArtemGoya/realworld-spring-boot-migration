@@ -24,7 +24,7 @@ There is no long-lived migration branch.
 | 08 | Boot 4.0 → 4.2.1 (through 4.1.3) | done | `migrate/08-boot4.x` | `step-08-boot4.2` |
 | 09 | Java 21 → 25 (on Boot 4.2.1) | done | `migrate/09-java25` | `step-09-java25` |
 | 10 | Summary of the migration (final README, documentation only) | done | `migrate/10-summary` | `step-10-migration-summary` |
-| M | Modernization (separate branches after 10) | in progress | `modernize/<topic>` | `modernization` |
+| M | Modernization (separate branches after 10) | done | `modernize/<topic>` | `modernization` |
 | 11 | Summary of the modernization (README update, documentation only) | todo | `modernize/summary` | `step-11-modernization-summary` |
 
 Status values: `todo`, `in progress`, `done`.
@@ -569,7 +569,7 @@ module.
 
 ### M7: container image in CI (`modernize/image-test`)
 
-The only optional item taken up (M5, M6 and M8 stay below).
+The only optional item taken up before step 11 (M5, M6 and M8 moved after it, see After the summary: follow-ups).
 
 - [x] An `imageTest` suite of the [JVM Test Suite plugin](https://docs.gradle.org/current/userguide/jvm_test_suite_plugin.html)
       (`src/imageTest/java`) with its own dependencies: `testcontainers-junit-jupiter` (Testcontainers 2.0.5 from the
@@ -594,25 +594,8 @@ The only optional item taken up (M5, M6 and M8 stay below).
       it is out of scope. `image-test` is a required status check of `main`
 - [x] Checked: `./gradlew clean test spotlessCheck` green without Docker with the same test count (161);
       `./gradlew imageTest` green locally (Docker Desktop, 4 tests) and in CI; no golden file changed
-- [ ] Optional, only after the above is green in CI (own commit or pull request `modernize/dockerfile`): a multi-stage
-      `Dockerfile` next to `bootBuildImage`, not instead of it, layered with `java -Djarmode=tools extract`
-      ([Spring Boot: Dockerfiles](https://docs.spring.io/spring-boot/reference/packaging/container-images/dockerfiles.html)),
-      a non-root user, `--enable-native-access=ALL-UNNAMED` in the entry point and a writable database directory.
-      The same smoke test runs on both images (a second task with the other image name, a parallel CI job). A short
-      comparison (image size, build time in CI, what each way leaves to maintain) and the choice of the image the
-      README documents go to Key decisions in `MIGRATION.md`
 
-### Optional
-
-- [ ] **M5: JVM options:** AOT cache ([JEP 483](https://openjdk.org/jeps/483), [514](https://openjdk.org/jeps/514),
-      [515](https://openjdk.org/jeps/515)) and compact object headers ([JEP 519](https://openjdk.org/jeps/519)) for the
-      image. Startup and memory measured before and after with the method from `MIGRATION.md`. JVM options cannot go
-      into the jar manifest, so the effect applies to the image and the documented command, not to a plain `java -jar`
-- [ ] **M6: one API bug fix through the contract procedure**, e.g. the `ClassCastException` of GraphQL
-      `Comment.article`: the golden file changes and the change is recorded in "Accepted API changes"
-- [ ] **M8: larger items:** Netflix DGS → Spring for GraphQL (the GraphQL adapter rewritten, about 9 golden files of
-      GraphQL errors change, and the GraphQL layer has no tests other than the contract tests); contract tests
-      independent of the test order
+The `Dockerfile` next to `bootBuildImage` moved after step 11 (see After the summary: follow-ups).
 
 ### Decided not to do
 
@@ -621,10 +604,10 @@ The only optional item taken up (M5, M6 and M8 stay below).
   ([JEP 491](https://openjdk.org/jeps/491)), so it is no longer a risk, but not a reason either. Recorded in Key
   decisions in `MIGRATION.md`.
 
-The backlog items not listed here stay in the backlog and are marked as not done in step 11.
+The optional items M5, M6 and M8 moved after step 11 (see After the summary: follow-ups). The backlog items listed in
+neither place stay in the backlog and are marked as not done in step 11.
 
-References: [Joda-Time](https://www.joda.org/joda-time/), [JEP 483](https://openjdk.org/jeps/483),
-[JEP 491](https://openjdk.org/jeps/491), [JEP 519](https://openjdk.org/jeps/519),
+References: [Joda-Time](https://www.joda.org/joda-time/), [JEP 491](https://openjdk.org/jeps/491),
 [Testcontainers for Java](https://java.testcontainers.org/)
 
 ## Step 11: summary of the modernization
@@ -638,3 +621,30 @@ Documentation only, after every modernization item is merged.
 - [ ] Before/after table and badges updated where the modernization changed the stack (e.g. Spring for GraphQL instead
       of DGS, `java.time` instead of joda-time)
 - [ ] Backlog items that were not done marked as such in `MIGRATION.md`
+
+## After the summary: follow-ups
+
+Optional, after step 11 is merged and tagged, in this order as far as time allows. Each item is a pull request with
+the rules of step M and updates the README with what it changed. Not part of the comparison with steps 00 and 10:
+the reference point is the state measured in step 11.
+
+- [ ] **Multi-stage `Dockerfile` next to `bootBuildImage`** (`modernize/dockerfile`): the same jar as in step 11
+      built in a second way, so only the way of building differs. Layered with
+      `java -Djarmode=tools extract`
+      ([Spring Boot: Dockerfiles](https://docs.spring.io/spring-boot/reference/packaging/container-images/dockerfiles.html)),
+      a non-root user, `--enable-native-access=ALL-UNNAMED` in the entry point (unless the extracted jar keeps
+      `Enable-Native-Access` in its manifest) and a writable database directory. The same smoke test runs on both
+      images (a second task with the other image name, a parallel CI job). A short comparison (image size split into
+      base and application layers, build time in CI, what each way leaves to maintain) and the choice of the way the
+      README documents go to Key decisions in `MIGRATION.md`; if the `Dockerfile` wins, the README and CI switch to it
+      in the same pull request
+- [ ] **M5: JVM options:** AOT cache ([JEP 483](https://openjdk.org/jeps/483), [514](https://openjdk.org/jeps/514),
+      [515](https://openjdk.org/jeps/515)) and compact object headers ([JEP 519](https://openjdk.org/jeps/519)) for the
+      image the README documents. Startup and memory measured before and after with the method from `MIGRATION.md`.
+      JVM options cannot go into the jar manifest, so the effect applies to the image and the documented command, not
+      to a plain `java -jar`
+- [ ] **M6: one API bug fix through the contract procedure**, e.g. the `ClassCastException` of GraphQL
+      `Comment.article`: the golden file changes and the change is recorded in "Accepted API changes"
+- [ ] **M8: larger items:** Netflix DGS → Spring for GraphQL (the GraphQL adapter rewritten, about 9 golden files of
+      GraphQL errors change, and the GraphQL layer has no tests other than the contract tests); contract tests
+      independent of the test order
