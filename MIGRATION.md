@@ -1185,7 +1185,8 @@ Branch `modernize/image-test`, started 2026-12-21, closed 2026-12-22, pull reque
 - Goal: CI checks the image itself, not only the jar: a smoke test of the image built by `bootBuildImage`, in a
   separate Gradle task and CI job, so `./gradlew clean test` still needs no Docker. Tests before: 161.
 - Expected: no change of the application, the image or the API.
-- The image is still built with `bootBuildImage`. A `Dockerfile` next to it stays optional, after this item.
+- The image is still built with `bootBuildImage`. A `Dockerfile` next to it moved after step 11, compared with the
+  image measured there (follow-ups in `MIGRATION-PLAN.md`).
 
 **After the change**
 
@@ -1291,6 +1292,7 @@ files change and the change goes to "Accepted API changes".
 - Multi-stage `Dockerfile` instead of (or next to) `bootBuildImage`, the more common way to build images; image size
   measured before and after on the same base image. Not compared in step 10: the method of measuring is fixed since
   step 00, and the size of an image depends mostly on its base image and JRE, not on the migration. Found in step 10.
+  **Moved after step 11** (follow-ups in `MIGRATION-PLAN.md`): compared with the image measured in step 11.
 - Database for the container: the default `jdbc:sqlite:dev.db` cannot be written in the Paketo image (`/workspace`,
   non-root); a writable path or an external database set from outside (`SPRING_DATASOURCE_URL`). Found in step 05.
 - Let the Boot BOM manage `sqlite-jdbc`: the version 3.36.0.3 declared in `build.gradle` since step 00 overrides the
