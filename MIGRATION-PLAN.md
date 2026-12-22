@@ -25,7 +25,7 @@ There is no long-lived migration branch.
 | 09 | Java 21 → 25 (on Boot 4.2.1) | done | `migrate/09-java25` | `step-09-java25` |
 | 10 | Summary of the migration (final README, documentation only) | done | `migrate/10-summary` | `step-10-migration-summary` |
 | M | Modernization (separate branches after 10) | done | `modernize/<topic>` | `modernization` |
-| 11 | Summary of the modernization (README update, documentation only) | in progress | `modernize/summary` | `step-11-modernization-summary` |
+| 11 | Summary of the modernization (README update, documentation only) | done | `modernize/summary` | `step-11-modernization-summary` |
 
 Status values: `todo`, `in progress`, `done`.
 
@@ -630,7 +630,7 @@ Details and results: "Step 11" in `MIGRATION.md`.
 - [x] README "Migration path": rows for step M (pull requests #16–#21, tag `modernization`) and step 11; "Getting
       started" with `./gradlew imageTest`; "How I worked with AI" with one example from step M
 - [x] Backlog items that were neither done nor moved to the follow-ups marked as not done in `MIGRATION.md`
-- [ ] README commands run once as written; every link of the README checked after the push
+- [x] README commands run once as written; every link of the README checked after the push
 
 ## After the summary: follow-ups
 
