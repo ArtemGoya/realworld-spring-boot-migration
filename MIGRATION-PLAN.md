@@ -615,21 +615,21 @@ References: [Joda-Time](https://www.joda.org/joda-time/), [JEP 491](https://open
 Documentation only: no change in `src`, `build.gradle` or the tests. Measured on the state tagged `modernization`.
 Details and results: "Step 11" in `MIGRATION.md`.
 
-- [ ] Full runtime measurement recorded into `migration/baseline/step-11/` with `migration/measure.sh` and compared
+- [x] Full runtime measurement recorded into `migration/baseline/step-11/` with `migration/measure.sh` and compared
       with step 10 and step 00; the image built with `bootBuildImage --imageName spring-boot-realworld-example-app`
       before the measurement, on a clean working tree; line coverage from `./gradlew test jacocoTestReport`
-- [ ] Known vulnerabilities compared on the same Trivy database: the boot jar of `step-00-baseline` built again (on
+- [x] Known vulnerabilities compared on the same Trivy database: the boot jar of `step-00-baseline` built again (on
       JDK 11) and scanned on the same day as the final jar, as in step 10
-- [ ] `git diff step-10-migration-summary -- src/test/resources/contract/` empty: no golden file changed in step M
-- [ ] README "Results": three columns, before (step 00), after the migration (step 10), after the modernization
+- [x] `git diff step-10-migration-summary -- src/test/resources/contract/` empty: no golden file changed in step M
+- [x] README "Results": three columns, before (step 00), after the migration (step 10), after the modernization
       (step 11); the notes adjusted (the `sqlite-jdbc` finding closed in M1)
-- [ ] README stack table: the "After" column shows the current state, from the resolved versions; rows for the date
+- [x] README stack table: the "After" column shows the current state, from the resolved versions; rows for the date
       library (Joda-Time → `java.time`) and `sqlite-jdbc`; the note on `jjwt-jackson` shortened to its fix
-- [ ] README "Modernization after the migration" from the template: only what was done (M1–M4, M7), one line each with
+- [x] README "Modernization after the migration" from the template: only what was done (M1–M4, M7), one line each with
       its effect and pull request; one line on the follow-ups not done
-- [ ] README "Migration path": rows for step M (pull requests #16–#21, tag `modernization`) and step 11; "Getting
+- [x] README "Migration path": rows for step M (pull requests #16–#21, tag `modernization`) and step 11; "Getting
       started" with `./gradlew imageTest`; "How I worked with AI" with one example from step M
-- [ ] Backlog items that were neither done nor moved to the follow-ups marked as not done in `MIGRATION.md`
+- [x] Backlog items that were neither done nor moved to the follow-ups marked as not done in `MIGRATION.md`
 - [ ] README commands run once as written; every link of the README checked after the push
 
 ## After the summary: follow-ups
