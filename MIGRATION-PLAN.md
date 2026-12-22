@@ -25,7 +25,7 @@ There is no long-lived migration branch.
 | 09 | Java 21 → 25 (on Boot 4.2.1) | done | `migrate/09-java25` | `step-09-java25` |
 | 10 | Summary of the migration (final README, documentation only) | done | `migrate/10-summary` | `step-10-migration-summary` |
 | M | Modernization (separate branches after 10) | done | `modernize/<topic>` | `modernization` |
-| 11 | Summary of the modernization (README update, documentation only) | todo | `modernize/summary` | `step-11-modernization-summary` |
+| 11 | Summary of the modernization (README update, documentation only) | done | `modernize/summary` | `step-11-modernization-summary` |
 
 Status values: `todo`, `in progress`, `done`.
 
@@ -612,15 +612,25 @@ References: [Joda-Time](https://www.joda.org/joda-time/), [JEP 491](https://open
 
 ## Step 11: summary of the modernization
 
-Documentation only, after every modernization item is merged.
+Documentation only: no change in `src`, `build.gradle` or the tests. Measured on the state tagged `modernization`.
+Details and results: "Step 11" in `MIGRATION.md`.
 
-- [ ] Full runtime measurement after the modernization recorded into `migration/baseline/step-11/` and compared with
-      step 10 and step 00
-- [ ] "Modernization after the migration" section of `README.md` filled in from the template: only what was actually
-      done, with the measured effect and links
-- [ ] Before/after table and badges updated where the modernization changed the stack (e.g. Spring for GraphQL instead
-      of DGS, `java.time` instead of joda-time)
-- [ ] Backlog items that were not done marked as such in `MIGRATION.md`
+- [x] Full runtime measurement recorded into `migration/baseline/step-11/` with `migration/measure.sh` and compared
+      with step 10 and step 00; the image built with `bootBuildImage --imageName spring-boot-realworld-example-app`
+      before the measurement, on a clean working tree; line coverage from `./gradlew test jacocoTestReport`
+- [x] Known vulnerabilities compared on the same Trivy database: the boot jar of `step-00-baseline` built again (on
+      JDK 11) and scanned on the same day as the final jar, as in step 10
+- [x] `git diff step-10-migration-summary -- src/test/resources/contract/` empty: no golden file changed in step M
+- [x] README "Results": three columns, before (step 00), after the migration (step 10), after the modernization
+      (step 11); the notes adjusted (the `sqlite-jdbc` finding closed in M1)
+- [x] README stack table: the "After" column shows the current state, from the resolved versions; rows for the date
+      library (Joda-Time → `java.time`) and `sqlite-jdbc`; the note on `jjwt-jackson` shortened to its fix
+- [x] README "Modernization after the migration" from the template: only what was done (M1–M4, M7), one line each with
+      its effect and pull request; one line on the follow-ups not done
+- [x] README "Migration path": rows for step M (pull requests #16–#21, tag `modernization`) and step 11; "Getting
+      started" with `./gradlew imageTest`; "How I worked with AI" with one example from step M
+- [x] Backlog items that were neither done nor moved to the follow-ups marked as not done in `MIGRATION.md`
+- [x] README commands run once as written; every link of the README checked after the push
 
 ## After the summary: follow-ups
 

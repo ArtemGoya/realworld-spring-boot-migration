@@ -1225,6 +1225,60 @@ Branch `modernize/image-test`, started 2026-12-21, closed 2026-12-22, pull reque
   documentation on my request.
 - Time spent: about 2 h.
 
+### Step 11: summary of the modernization
+
+Branch `modernize/summary`, started 2026-12-22, closed 2026-12-22, pull request #22, tag
+`step-11-modernization-summary`.
+
+**Before the change**
+
+- Goal: close the modernization in the documentation: full runtime measurement of the state tagged `modernization`,
+  compared with step 10 and step 00, known vulnerabilities on the same Trivy database, and `README.md` updated with
+  the results, the stack and what the modernization did. Documentation only: no change in `src`, `build.gradle` or the
+  tests.
+- Decided before the change:
+  - The `Dockerfile` (planned in M7) and M5, M6 and M8 moved after this step (follow-ups in `MIGRATION-PLAN.md`): a
+    change of the way the image is built before this measurement would mix its base image and JRE into the
+    comparison with steps 00 and 10. After it the reference point is the image measured here.
+  - README "Results" in three columns (step 00, step 10, step 11) instead of before and after, since the plan compares
+    the modernization with both.
+  - The step 00 jar scanned again on the day of the final scan, as in step 10.
+- Expected: the numbers of the quick checks of step M (tests 161, jar 58.8 MiB, Trivy 0 / 0 in M1), no golden file
+  changed since step 10.
+
+**After the change**
+
+- Full runtime measurement (`migration/baseline/step-11/`, Temurin 25.0.5.1, commit `826c3ff`), compared with step 10
+  (step 00 in brackets):
+  - Tests: 158 → 161 / 0 skipped (68), plus 4 in `imageTest`; `./gradlew clean test` 41.3 → 37.3 s (21.5): faster
+    with 3 more tests, not investigated.
+  - Startup ("Started … in"): 3.35 → 3.36 s (4.35). Live heap after startup 29.4 → 29.4 MiB (21.1), working set
+    256 → 272 MiB (185): higher, not investigated (indicative, default JVM settings).
+  - Boot jar 59.8 → 58.8 MiB (68.9): M1 and M2, see their entries. Image 707 → 705 MiB, built by `bootBuildImage`
+    as in step 10.
+  - Coverage: lines 92.4 → 92.8 % (1088 of 1173, computed from Missed/Lines in the Total row), instructions 92.9 %
+    (4136 of 4450); branches 71.5 % (178 of 249), not measured in earlier steps, so not compared.
+  - Startup log: Flyway applies V1 on SQLite 3.53; no WARN.
+- Known vulnerabilities (Trivy 0.77.0, database of 2026-12-22, jar only): 0 Critical / 0 High (step 10: 0 / 1 with
+  the database of 2026-12-18). The step 00 jar was built again from `step-00-baseline` on Temurin 11.0.33.1 (72277315
+  bytes, the same size as in step 00) and scanned with the same database (`--skip-db-update --skip-java-db-update`):
+  21 / 69, the same 90 findings as with the databases of 2026-12-11 and 2026-12-18 (`trivy-step-00-rescan.txt`).
+- API changes: none in step M. `git diff step-10-migration-summary -- src/test/resources/contract/` is empty; 12 of 85
+  golden files changed since step 01, as after step 10.
+- `README.md`: "Results" in three columns with the notes adjusted (coverage, the scan dates, the `sqlite-jdbc` finding
+  closed in M1, the image test); stack table with the current state (jjwt with Gson, `java.time`, `sqlite-jdbc`);
+  new section "Modernization after the migration" with M1–M4 and M7 and the follow-ups not done; migration path with
+  step M and step 11; `./gradlew imageTest` in "Getting started"; one example from step M in "How I worked with AI"
+  (the `sqlite-jdbc` version of M1).
+- Backlog: the items neither done nor moved to the follow-ups marked as not done.
+- Problems: none.
+- Debts: none.
+- Division of work: I tagged `modernization`, built the image, ran the measurement and the rescan, and decided on
+  the content of the README. Claude prepared the worktree of `step-00-baseline` and built its jar, wrote the rescan
+  script, measured the coverage, checked the results, and wrote the plan, the README draft and this entry on my
+  request.
+- Time spent: about 1 h.
+
 ## Accepted API changes
 
 Every changed golden file of the contract tests, with the step, the reason and the date of the approval.
@@ -1259,34 +1313,37 @@ files change and the change goes to "Accepted API changes".
   `UserDetailsServiceAutoConfiguration` is not used by the JWT authentication. Logged at WARN since Boot 2.7
   (step 03). **Done in M1.**
 - Contract test of the CORS preflight (`OPTIONS` with `Origin`): not covered by step 01, checked by hand in step 03.
+  **Not done.**
 - Type the map in `GraphQLCustomizeExceptionHandler.errorsToMap` instead of the raw `List` (`[unchecked]` warning).
+  **Not done.**
 - Stop leaking the GraphQL cursor into REST: `@JsonIgnore` on `getCursor()` of `ArticleData` and `CommentData`
-  removes `"cursor": {"data": ...}` from REST articles and comments. API change; found in step 01.
+  removes `"cursor": {"data": ...}` from REST articles and comments. API change; found in step 01. **Not done.**
 - Order the REST feed (`ArticleReadService.findArticlesOfAuthors`) by `created_at desc`, as the RealWorld spec does.
-  API change; found in step 01.
+  API change; found in step 01. **Not done.**
 - Fix GraphQL `Comment.article` (`ClassCastException`: `CommentDatafetcher` puts a `HashMap` into the
   `localContext`, `ArticleDatafetcher.getCommentArticle` expects `CommentData`). API change; found in step 01.
+  **Moved after step 11** (M6).
 - One point of view in GraphQL `Profile.feed`: `favorited` is computed for the profile owner, `author.following` for
-  the viewer. API change; found in step 01.
+  the viewer. API change; found in step 01. **Not done.**
 - Keep `updatedAt` of an article up to date, together with the GraphQL cursor of articles: `Article.update()` sets
   a new `updatedAt`, but the `<update>` in `ArticleMapper.xml` does not write `updated_at`, so `PUT /articles/{slug}`
   leaves it equal to `createdAt`. `ArticleData.getCursor()` builds the cursor from `updatedAt` while
   `ArticleReadService.xml` pages by `created_at`; harmless only while `updated_at` never changes, so fixing the update
   alone would make the cursor skip or repeat edited articles. Both in one change: `updated_at` in the `<update>`, the
-  cursor from `createdAt`. API change (`updatedAt` after an edit); found in M2.
+  cursor from `createdAt`. API change (`updatedAt` after an edit); found in M2. **Not done.**
 - Different values for fields of the same type in the input of the contract tests: GraphQL `update_article` sends
   `"updated"` as both `description` and `body`, so swapped arguments in `ArticleMutation` (it builds
   `UpdateArticleParam` by position) give the same response and no test fails. The golden file
-  `graphql/articles/update-article` changes with the input, so not done in M3. Found in M3.
+  `graphql/articles/update-article` changes with the input, so not done in M3. Found in M3. **Not done.**
 - Contract tests independent of the test order: run on their own they fail, because the static
   `ResourcePatternResolver` of `MybatisProperties` keeps the class loader of the first stopped Tomcat (step 07,
   "After the change"). Options: one shared context for all contract test classes, a test that loads the class first,
-  or an issue for mybatis-spring-boot. Found in step 07.
+  or an issue for mybatis-spring-boot. Found in step 07. **Moved after step 11** (M8).
 - Contract test for 415 (`POST /users` with `text/plain`): since Spring Framework 6 it answers with a `ProblemDetail`
-  body instead of an empty one, and no test guards it. Found in step 04.
+  body instead of an empty one, and no test guards it. Found in step 04. **Not done.**
 - One shape of GraphQL errors: since DGS 8 the errors of the default handler carry `locations`, those of
   `GraphQLCustomizeExceptionHandler` none (add `.location(handlerParameters.getSourceLocation())` there). API change;
-  found in step 05, revisit after the switch to Spring for GraphQL.
+  found in step 05, revisit after the switch to Spring for GraphQL. **Not done.**
 - Container image in CI: `bootBuildImage`, start the container and a smoke test; later the contract tests against the
   container. Found in step 05. **Done in M7** (the smoke test; the contract tests against the container not done).
 - Multi-stage `Dockerfile` instead of (or next to) `bootBuildImage`, the more common way to build images; image size
@@ -1295,6 +1352,7 @@ files change and the change goes to "Accepted API changes".
   **Moved after step 11** (follow-ups in `MIGRATION-PLAN.md`): compared with the image measured in step 11.
 - Database for the container: the default `jdbc:sqlite:dev.db` cannot be written in the Paketo image (`/workspace`,
   non-root); a writable path or an external database set from outside (`SPRING_DATASOURCE_URL`). Found in step 05.
+  **Not done.**
 - Let the Boot BOM manage `sqlite-jdbc`: the version 3.36.0.3 declared in `build.gradle` since step 00 overrides the
   one of the BOM (3.53.4.0 in Boot 4.2.1; `dependencyInsight` shows "selected by rule"), because a version declared
   on a dependency wins over the dependency management, so no step moved it. The only Critical/High finding of Trivy
@@ -1305,10 +1363,10 @@ files change and the change goes to "Accepted API changes".
 - Remove `spring-boot-starter-hateoas`: nothing in `src` uses Spring HATEOAS. Found in step 07. Since step 08 it also
   brings `spring-plugin-core` 4.2.0-RC1 (a dependency of Spring HATEOAS 3.2.0) into the jar. **Done in M1.**
 - Health probes: Spring Boot Actuator (`/actuator/health`, liveness and readiness) for running in containers. Found in
-  step 05.
+  step 05. **Not done.**
 - Honour `spring.graphql.http.methods`: the own `GraphQlHttpHandler` of `GraphQlConfig` ignores it (always `POST`);
   pass the methods of `GraphQlProperties` to the builder, or drop the own bean together with the global
-  `UNWRAP_ROOT_VALUE` (Key decisions, step 05). Found in step 08.
+  `UNWRAP_ROOT_VALUE` (Key decisions, step 05). Found in step 08. **Not done.**
 - Jackson 2 off the classpath: replace `jjwt-jackson` with `jjwt-gson` or an own Jackson 3 `Serializer`/`Deserializer`
   for jjwt (`Jwts.builder().json(...)`, `Jwts.parser().json(...)`), tokens checked to stay the same (Debts, step 08).
   **Done in M1** (`jjwt-gson`).
