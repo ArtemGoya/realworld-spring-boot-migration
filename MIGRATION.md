@@ -1279,6 +1279,18 @@ Branch `modernize/summary`, started 2026-12-22, closed 2026-12-22, pull request 
   request.
 - Time spent: about 1 h.
 
+### After step 11: unused golden file removed
+
+- Found on 2026-12-29 when checking why 83 contract tests have 85 golden files:
+  `ArticleQueryContractTest.list_articles_by_author_page_by_page` compares two pages, so it has two files (84), and
+  no test used `rest/errors/update-article-ignores-tag-list.json` (85).
+- Root cause: in step 01 the golden file was renamed to `update-article-partially.json` before the first commit of the
+  REST error tests (`5ea180a`), and the old file, with the same content, was not deleted and was committed with it.
+  Nothing reported it, because `GoldenFiles` checks only the files that the tests ask for.
+- Fix: the file removed. 84 golden files, one per comparison; the 83 tests and the covered cases are unchanged.
+- API changes: none. The removed file is not one of the 12 changed ones, so `README.md` now says 12 of 84; the entries
+  of steps 10 and 11 keep 12 of 85, the count at that time.
+
 ## Accepted API changes
 
 Every changed golden file of the contract tests, with the step, the reason and the date of the approval.

@@ -52,7 +52,7 @@ and after the modernization (step 11) ([method](MIGRATION.md#measuring-method-ru
 | Boot jar size | 68.9 MiB | 59.8 MiB | 58.8 MiB |
 | Container image size | N/A (4) | 707 MiB | 705 MiB |
 | Known vulnerabilities in dependencies, Critical / High (5) | 21 / 69 | 0 / 1 | 0 / 0 |
-| Golden files of the API contract changed | – | 12 of 85, [each one accepted and explained](MIGRATION.md#accepted-api-changes) | none more |
+| Golden files of the API contract changed | – | 12 of 84, [each one accepted and explained](MIGRATION.md#accepted-api-changes) | none more |
 
 (2) The rise does not come from new tests: newer Lombok and DGS codegen mark their code `@Generated`, and JaCoCo leaves
 it out; the modernization removed code (the own MyBatis date handler, double-brace maps).
@@ -121,7 +121,7 @@ Plan: [MIGRATION-PLAN.md](MIGRATION-PLAN.md) · Full log with every problem, dec
 Before the first version change, 83 contract tests recorded the responses of all 19 REST endpoints and all 18 GraphQL
 operations, including errors, as golden files (`src/test/resources/contract/`). They call the running application
 over HTTP, check the format of tokens and timestamps, and run in CI on every commit. A golden file could change only
-with a logged and approved decision: 12 of 85 changed, 11 of them error responses; the twelfth is `GET /articles/`
+with a logged and approved decision: 12 of 84 changed, 11 of them error responses; the twelfth is `GET /articles/`
 with a trailing slash, which Spring Framework 6 no longer matches (200 → 404).
 
 ## Modernization after the migration
